@@ -515,7 +515,7 @@ export class MusicMaker {
     const point=this.getStagePoint(event);
     this.updateMouse(point);
     this.updateHover(point);
-    if (this.state.mouseErasing || this.state.keyboardErasing) {
+    if (this.state.mouseErasing || (this.state.keyboardErasing && this.state.pointerDown)) {
       this.eraseAtPointer();
     } else {
       const cell=this.getGridCell();
@@ -582,7 +582,6 @@ export class MusicMaker {
       if (!this.state.playingMode) {
         this.state.keyboardErasing=true;
         this.state.erasing=true;
-        this.eraseAtPointer();
       }
     } else if (key==="l") {
       this.toggleLoop();
