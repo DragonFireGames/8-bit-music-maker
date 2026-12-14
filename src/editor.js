@@ -75,6 +75,7 @@ export class MusicMaker {
     this.animationFrame = 0;
     this.running = false;
     this.resetKeyTimer = 0;
+    this.exportingSong = false;
     this.songFileInput = null;
     this.imagePixelCache = new Map();
     this.initializeSongFileInput();
@@ -1197,7 +1198,7 @@ export class MusicMaker {
       this.downloadBlob(wavBlob,fileName+".wav");
       this.downloadBlob(jsonBlob,fileName+".json");
       this.audio.playEffect("pop.wav",0.5);
-      this.setSpriteMessage("get",`Exported ${fileName}.wav and .json.`,5000);
+      this.setSpriteMessage("get",`Exported ${fileName}.wav and ${fileName}.json.`,5000);
     } catch (error) {
       this.reportError(error,"get");
     } finally {
