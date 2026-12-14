@@ -7,13 +7,13 @@ export class AudioEngine {
     this.isReady = false;
   }
 
-  async initialize() {
+  async initialize(activateAudio = false) {
     if (!this.context) {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) throw new Error("Web Audio is not supported by this browser.");
       this.context = new AudioContextClass();
     }
-    if (this.context.state === "suspended") await this.context.resume();
+    if (activateAudio && this.context.state === "suspended") await this.context.resume();
     if (!this.sampleFiles.length) {
       const response = await fetch("./assets/asset-manifest.json");
       if (!response.ok) throw new Error(`Could not load sample manifest (${response.status}).`);
