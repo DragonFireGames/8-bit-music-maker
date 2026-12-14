@@ -2,95 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17191f">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
   <title>8-Bit Music Maker</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="8-Bit Music Maker home"><span class="brand-mark">♫</span><span>8-Bit Music Maker</span></a>
-      <div class="project-name"><span class="status-dot"></span><span id="project-name">Untitled song</span></div>
-      <nav class="top-actions" aria-label="Project actions">
-        <button class="toolbar-button" id="new-project">New</button>
-        <button class="toolbar-button" id="import-json">Import JSON</button>
-        <button class="toolbar-button" id="import-template">Import template</button>
-        <button class="toolbar-button primary" id="export-json">Export JSON</button>
-        <input id="file-input" type="file" accept=".json,application/json" hidden>
-      </nav>
-    </header>
-
-    <section class="transport" aria-label="Playback controls">
-      <div class="transport-main">
-        <button class="play-button" id="play-button" aria-label="Play" title="Play">▶</button>
-        <button class="icon-button" id="stop-button" aria-label="Stop" title="Stop">■</button>
-        <label class="tempo-control">BPM <input id="bpm-input" type="number" min="30" max="300" value="150"></label>
-        <label class="toggle-control"><input id="loop-toggle" type="checkbox"> Loop</label>
-      </div>
-      <div class="transport-meta"><span id="playback-position">Page 1 · Step 1</span><span id="status-message" role="status">Ready</span></div>
-    </section>
-
-    <section class="workspace" id="workspace">
-      <aside class="instrument-panel" id="instrument-panel">
-        <div class="panel-heading"><span>INSTRUMENTS</span><button class="subtle-button" id="collapse-instruments" title="Collapse instrument panel">‹</button></div>
-        <label class="field-label" for="instrument-select">Sound</label>
-        <select id="instrument-select"><option value="1-piano">1 · Piano</option></select>
-        <div class="instrument-preview">
-          <div class="waveform-icon" aria-hidden="true">▂▅▇▃▆▂▅</div>
-          <span id="instrument-description">Original sample bank</span>
-        </div>
-        <div class="panel-divider"></div>
-        <div class="panel-heading"><span>TOOLS</span></div>
-        <button class="tool-button active" data-tool="draw">✎ <span>Draw notes</span></button>
-        <button class="tool-button" data-tool="erase">⌫ <span>Erase notes</span></button>
-        <button class="tool-button" id="clear-page">Clear page</button>
-        <div class="panel-spacer"></div>
-        <div class="asset-note"><span class="status-dot"></span><span id="asset-status">Loading original sounds…</span></div>
-      </aside>
-
-      <div class="splitter vertical" id="instrument-splitter" role="separator" aria-label="Resize instrument panel" aria-orientation="vertical" tabindex="0"></div>
-
-      <section class="editor-panel">
-        <div class="editor-heading">
-          <div><span class="eyebrow">PATTERN EDITOR</span><h1 id="page-title">Page 1</h1></div>
-          <div class="editor-options">
-            <label>Steps <select id="step-count"><option value="24">24</option><option value="16">16</option><option value="32">32</option></select></label>
-            <label>Octave <select id="octave-select"><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></label>
-          </div>
-        </div>
-        <div class="grid-scroll" id="grid-scroll">
-          <div class="piano-roll" id="piano-roll" aria-label="Piano roll note grid">
-            <div class="note-labels" id="note-labels"></div>
-            <div class="note-grid-wrap"><div class="step-ruler" id="step-ruler"></div><div class="note-grid" id="note-grid"></div></div>
-          </div>
-        </div>
-        <footer class="editor-footer">
-          <div class="page-controls">
-            <button class="icon-button" id="first-page" title="First page">|◀</button>
-            <button class="icon-button" id="previous-page" title="Previous page">◀</button>
-            <span id="page-counter">1 / 1</span>
-            <button class="icon-button" id="next-page" title="Next page">▶</button>
-            <button class="icon-button" id="last-page" title="Last page">▶|</button>
-            <button class="toolbar-button" id="add-page">＋ Page</button>
-            <button class="toolbar-button" id="remove-page">− Page</button>
-          </div>
-          <div class="hint">Click or drag across cells to place notes</div>
-        </footer>
-      </section>
-    </section>
-
-    <div class="splitter horizontal" id="details-splitter" role="separator" aria-label="Resize details panel" aria-orientation="horizontal" tabindex="0"></div>
-    <section class="details-panel" id="details-panel">
-      <div class="details-heading"><span>SONG DETAILS</span><button class="subtle-button" id="collapse-details" title="Collapse details panel">⌄</button></div>
-      <div class="details-content">
-        <div><span class="detail-label">PAGES</span><strong id="detail-pages">1</strong></div>
-        <div><span class="detail-label">NOTES ON PAGE</span><strong id="detail-notes">0</strong></div>
-        <div><span class="detail-label">SAMPLE SOURCE</span><strong>Original MP3 bank</strong></div>
-        <p class="details-help">Your song is edited as structured data. Export JSON to save the project; audio rendering will be added as a separate export step.</p>
-      </div>
-    </section>
+  <main id="stage" aria-label="8-Bit Music Maker">
+    <canvas id="music-maker" width="960" height="720" aria-label="Original 8-Bit Music Maker interface"></canvas>
   </main>
+  <input id="project-file" type="file" accept=".json,application/json" hidden>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>
