@@ -32,7 +32,7 @@ function getCurrentPage() {
 }
 
 function getMidiNote(row) {
-  return (Number(project.octave) + 1) * 12 + (15 - row);
+  return (Number(project.octave) + 1) * 12 - 1 - row;
 }
 
 function renderGrid() {
