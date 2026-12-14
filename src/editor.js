@@ -632,16 +632,17 @@ export class MusicMaker {
     }
 
     if (this.state.erasing) {
-      if (!this.state.eraserActivationPending) {
-        if (cell) {
-          this.state.eraserHasEnteredGrid=true;
-          this.eraseCell(cell);
-        } else {
-          this.deactivateEraser();
-        }
+      if (this.state.eraserActivationPending) {
+        this.render();
+        return;
       }
-      this.render();
-      return;
+      if (cell) {
+        this.state.eraserHasEnteredGrid=true;
+        this.eraseCell(cell);
+        this.render();
+        return;
+      }
+      this.deactivateEraser();
     }
 
     if (hit?.name==="eraser" && !this.state.playingMode) {
