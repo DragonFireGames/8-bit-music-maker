@@ -551,9 +551,6 @@ export class MusicMaker {
 
     if (this.state.mouseErasing && this.state.eraserHasEnteredGrid && !cell) {
       this.deactivateMouseEraser();
-    } else if (this.state.mouseErasing && !this.state.eraserHasEnteredGrid &&
-      this.state.hoveredName && this.state.hoveredName!=="eraser") {
-      this.deactivateMouseEraser();
     }
 
     if (this.state.keyboardErasing || (this.state.mouseErasing && this.state.pointerDown && cell)) {
@@ -583,7 +580,6 @@ export class MusicMaker {
     this.state.pointerDown=false;
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
-    this.state.mouseErasing=false;
     this.state.eraserHasEnteredGrid=false;
     this.state.erasing=false;
     this.mouseX=-10000;
