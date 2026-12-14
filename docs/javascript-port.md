@@ -6,6 +6,7 @@ The application runs the recovered Scratch project scripts in a small JavaScript
 
 - The canvas uses the original 960 × 720 stage artwork.
 - Sprite positions, costume centers, layer order, costume artwork, and sound assets come from `assets/scratch-project/project.json` and `media/`.
+- Media is grouped by its final hyphen-delimited name: `s0-1.wav` becomes `s0/1.wav`, `help3-1.png` becomes `help3/1.png`, and numbered triangle samples such as `tri1.wav` become `tri/1.wav`.
 - Pen stamps are kept as drawing snapshots and rendered behind sprites, matching the Scratch stage's pen layer.
 - Sprite visibility, costumes, ghost effects, and speech bubbles are updated by the Scratch scripts.
 
@@ -29,4 +30,4 @@ Open http://localhost:8000.
 
 ## Reference preservation
 
-The recovered `assets/original-project.sb3` archive remains unchanged. The unpacked `assets/scratch-project/project.json` is the runtime's script and asset reference, with readable media filenames.
+The recovered `assets/original-project.sb3` archive remains unchanged. The unpacked `assets/scratch-project/project.json` is the runtime's script and asset reference, with readable, organized media paths.

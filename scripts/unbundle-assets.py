@@ -75,6 +75,22 @@ def slugifyAssetName(value: str) -> str:
     return slug or "unnamed"
 
 
+def organizeMediaPath(fileName: str) -> str:
+    mediaPath = PurePosixPath(fileName)
+    stem = mediaPath.stem
+    extension = mediaPath.suffix
+
+    if "-" in stem:
+        folderName, _, nestedName = stem.rpartition("-")
+        return f"{folderName}/{nestedName}{extension}"
+
+    numberedSeries = re.fullmatch(r"(tri)(\d+)", stem)
+    if numberedSeries:
+        return f"{numberedSeries.group(1)}/{numberedSeries.group(2)}{extension}"
+
+    return fileName
+
+
 def buildMediaFilenameMap(projectData: dict) -> dict[str, str]:
     nameToFiles: dict[str, set[str]] = {}
     for target in projectData.get("targets", []):
@@ -95,14 +111,14 @@ def buildMediaFilenameMap(projectData: dict) -> dict[str, str]:
                 baseName = f"{slugifyAssetName(target['name'])}-{baseName}"
 
             extension = PurePosixPath(originalName).suffix.lower()
-            candidate = f"{baseName}{extension}"
+            candidate = organizeMediaPath(f"{baseName}{extension}")
             if candidate in usedFilenames and usedFilenames[candidate] != originalName:
                 baseName = f"{slugifyAssetName(target['name'])}-{slugifyAssetName(assetName)}"
-                candidate = f"{baseName}{extension}"
+                candidate = organizeMediaPath(f"{baseName}{extension}")
 
             suffix = 2
             while candidate in usedFilenames and usedFilenames[candidate] != originalName:
-                candidate = f"{baseName}-{suffix}{extension}"
+                candidate = organizeMediaPath(f"{baseName}-{suffix}{extension}")
                 suffix += 1
 
             usedFilenames[candidate] = originalName
