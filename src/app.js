@@ -411,16 +411,69 @@ function adjustTempo(amount){
   setStatus("TEMPO "+bpm+" BPM");
 }
 
+function getProjectData(){
+  return {format:"8-bit-music-maker",version:1,bpm,loop:isLooping,currentPage,pages};
+}
+
 function exportProject(){
-  const data={format:"8-bit-music-maker",version:1,bpm,loop:isLooping,currentPage,pages};
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const blob=new Blob([JSON.stringify(getProjectData(),null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
   const anchor=document.createElement("a");
   anchor.href=url;
   anchor.download="8-bit-music-maker.json";
   anchor.click();
-  URL.revokeObjectURL(url);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
   setStatus("PROJECT EXPORTED");
+}
+
+async function showProjectCode(){
+  const code=JSON.stringify(getProjectData());
+  try{
+    if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(code);
+      setStatus("PROJECT CODE COPIED");
+      return;
+    }
+  }catch(error){
+    console.warn("Clipboard access was unavailable; showing the project code instead.",error);
+  }
+  window.prompt("Copy your 8-Bit Music Maker project code:",code);
+}
+
+function promptForProjectCode(){
+  const code=window.prompt("Paste an 8-Bit Music Maker project code or JSON:");
+  if(!code)return;
+  try{importProject(JSON.parse(code));}
+  catch(error){setStatus("IMPORT ERROR: "+error.message,5000);}
+}
+
+function loadExampleSong(){
+  const exampleList=scratchProject.targets.find(target=>target.isStage).lists;
+  const examples=Object.values(exampleList).find(list=>list[0]==="example songs")?.[1]||[];
+  const pointers=Object.values(exampleList).find(list=>list[0]==="example song pointers")?.[1]||[];
+  const answer=window.prompt("Choose an original sample song (1–"+pointers.length+"):");
+  if(answer===null)return;
+  const songNumber=Number(answer);
+  if(!Number.isInteger(songNumber)||songNumber<1||songNumber>pointers.length){
+    setStatus("INVALID SAMPLE SONG NUMBER",3500);
+    return;
+  }
+  const start=Number(pointers[songNumber-1])-1;
+  const end=songNumber<pointers.length?Number(pointers[songNumber])-1:examples.length;
+  const songPages=examples.slice(start,end).map((encodedPage,pageIndex)=>{
+    const values=encodedPage.trim().split(/\\s+/).map(value=>Number.parseInt(value,10));
+    if(values.length!==GRID_ROWS*GRID_COLUMNS||values.some(value=>!Number.isInteger(value)||value<0||value>15)){
+      throw new Error("The original sample song contains invalid page data at page "+(pageIndex+1)+".");
+    }
+    return Array.from({length:GRID_ROWS},(_,row)=>values.slice(row*GRID_COLUMNS,(row+1)*GRID_COLUMNS));
+  });
+  if(!songPages.length)throw new Error("The selected original sample song has no pages.");
+  pages=songPages;
+  currentPage=0;
+  stopPlayback();
+  updatePageDigits();
+  draw();
+  setStatus("SAMPLE SONG "+songNumber+" LOADED");
 }
 
 function importProject(value){
@@ -467,8 +520,9 @@ function handleSpriteClick(name){
     case "rmpage":removePage();break;
     case "eraser":selectedTool=selectedTool==="erase"?"draw":"erase";updateEraserSprite();setStatus(selectedTool==="erase"?"ERASER":"DRAW");break;
     case "tmp":adjustTempo(5);break;
-    case "get":exportProject();break;
-    case "import":fileInput.click();break;
+    case "get":showProjectCode().catch(error=>setStatus(error.message,5000));break;
+    case "import":promptForProjectCode();break;
+    case "sample":try{loadExampleSong();}catch(error){setStatus(error.message,5000);}break;
     case "help":setStatus("CLICK A GRID CELL TO ADD A NOTE · SPACE TO PLAY",4000);break;
     default:break;
   }
