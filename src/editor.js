@@ -471,7 +471,7 @@ export class MusicMaker {
     const hit=this.hitTest(point);
 
     if (this.state.helpOpen) {
-      if (hit?.name==="next2" || hit?.name==="help3") this.advanceHelp();
+      if (hit?.name==="next2") this.advanceHelp();
       this.render();
       return;
     }
@@ -569,10 +569,7 @@ export class MusicMaker {
     this.state.keysDown.add(key);
     this.audio.startFromGesture();
 
-    if (this.state.helpOpen && key==="escape") {
-      this.closeHelp();
-      return;
-    }
+    if (this.state.helpOpen) return;
     if (key>="1" && key<="5") {
       if (!this.state.playingMode) this.setWaveform(Number(key));
     } else if (key==="e") {
@@ -638,7 +635,6 @@ export class MusicMaker {
     const noteValue=this.composeNote(page[cell.index],this.state.waveform,cell.row);
     if (noteValue===null || noteValue<0) {
       this.audio.playEffect("error.wav",0.5);
-      this.setSpriteMessage("note","Noise notes are only available in the lower rows.",2500);
       return;
     }
     page[cell.index]=noteValue;
@@ -815,7 +811,7 @@ export class MusicMaker {
 
   handleSpriteClick(name) {
     if (this.state.helpOpen) {
-      if (name==="next2" || name==="help3") this.advanceHelp();
+      if (name==="next2") this.advanceHelp();
       return;
     }
 
@@ -924,6 +920,11 @@ export class MusicMaker {
         loop:this.state.loop,
         pages:this.state.pages
       });
+      if (!song.pages.some(page=>page.some(value=>value!==0))) {
+        this.audio.playEffect("error.wav",0.5);
+        this.setSpriteMessage("get","Place some notes first.",4000);
+        return;
+      }
       const blob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
       const downloadUrl=URL.createObjectURL(blob);
       const link=document.createElement("a");
