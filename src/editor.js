@@ -11,6 +11,9 @@ const NOTE_LAYER = 28;
 const PLAYHEAD_START_X = -40;
 const QUARTER_BEAT = 0.25;
 const MAX_HISTORY_ENTRIES = 100;
+const LOCAL_STORAGE_KEY = "8-bit-music-maker:last-session";
+const LOCAL_STORAGE_FORMAT = "8-bit-music-maker-local-session";
+const LOCAL_STORAGE_VERSION = 1;
 const TOOLTIP_TEXT = {
   "12.5%":"Hotkey: 1",
   "25%":"Hotkey: 2",
@@ -62,6 +65,7 @@ export class MusicMaker {
     this.undoStack = [];
     this.redoStack = [];
     this.historyTransaction = null;
+    this.restoreLocalSong();
     this.mouseX = -10000;
     this.mouseY = -10000;
     this.lastPreviewRow = null;
@@ -109,6 +113,59 @@ export class MusicMaker {
     };
   }
 
+  restoreLocalSong() {
+    try {
+      const storedText=window.localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (!storedText) return false;
+
+      const stored=JSON.parse(storedText);
+      if (!stored || stored.storageFormat!==LOCAL_STORAGE_FORMAT ||
+        stored.version!==LOCAL_STORAGE_VERSION) {
+        throw new Error("The saved session uses an unsupported format.");
+      }
+
+      const song=normalizeSong(stored.song);
+      this.state.pages=song.pages.map(page=>[...page]);
+      this.state.currentPageIndex=Number.isInteger(stored.currentPageIndex)
+        ? Math.max(0,Math.min(song.pages.length-1,stored.currentPageIndex))
+        : 0;
+      this.state.name=song.name;
+      this.state.bpm=song.bpm;
+      this.state.loop=song.loop;
+      this.setSpriteMessage("get","Restored your last session.",3000);
+      return true;
+    } catch (error) {
+      console.error("Could not restore the last 8-Bit Music Maker session.",error);
+      this.setSpriteMessage("import","Could not restore local song: "+(error.message||error),6000);
+      return false;
+    }
+  }
+
+  saveLocalSong() {
+    try {
+      const song=normalizeSong({
+        format:"8-bit-music-maker",
+        version:1,
+        name:this.state.name||"Untitled",
+        bpm:this.state.bpm,
+        loop:this.state.loop,
+        pages:this.state.pages
+      });
+      const stored={
+        storageFormat:LOCAL_STORAGE_FORMAT,
+        version:LOCAL_STORAGE_VERSION,
+        currentPageIndex:this.state.currentPageIndex,
+        song
+      };
+      window.localStorage.setItem(LOCAL_STORAGE_KEY,JSON.stringify(stored));
+      return true;
+    } catch (error) {
+      console.error("Could not save the 8-Bit Music Maker session locally.",error);
+      this.setSpriteMessage("get","Local save failed: "+(error.message||error),6000);
+      return false;
+    }
+  }
+
   beginHistoryTransaction() {
     if (!this.historyTransaction) this.historyTransaction=this.createHistorySnapshot();
   }
@@ -123,6 +180,7 @@ export class MusicMaker {
     this.undoStack.push(previous);
     if (this.undoStack.length>MAX_HISTORY_ENTRIES) this.undoStack.shift();
     this.redoStack.length=0;
+    this.saveLocalSong();
   }
 
   restoreHistorySnapshot(snapshot) {
@@ -146,6 +204,7 @@ export class MusicMaker {
     this.lastPreviewRow=null;
     this.lastErasedIndex=-1;
     this.restoreEraserSprite();
+    this.saveLocalSong();
     this.render();
   }
 
@@ -775,6 +834,7 @@ export class MusicMaker {
     if (page[cell.index]!==0) {
       this.beginHistoryTransaction();
       page[cell.index]=0;
+      this.saveLocalSong();
     }
     this.audio.playEffect("eraser/erase.wav",0.3);
     this.lastErasedIndex=cell.index;
@@ -831,6 +891,7 @@ export class MusicMaker {
     if (!Number.isInteger(index) || index<0 || index>=this.state.pages.length) return;
     this.state.currentPageIndex=index;
     this.lastPreviewRow=null;
+    this.saveLocalSong();
     this.render();
   }
 
