@@ -273,11 +273,13 @@ export class MusicMaker {
 
     const help3 = this.getSprite("help3");
     const next2 = this.getSprite("next2");
+    const redX = this.getSprite("red x");
     if (help3) {
       help3.visible = state.helpOpen;
       help3.costumeIndex = state.helpPage;
     }
     if (next2) next2.visible = state.helpOpen;
+    if (redX) redX.visible = state.helpOpen;
 
     const playhead = this.getSprite("playhead");
     if (playhead) {
@@ -472,6 +474,10 @@ export class MusicMaker {
 
     if (this.state.helpOpen) {
       if (hit?.name==="next2") this.advanceHelp();
+      else if (hit?.name==="red x") {
+        this.audio.stopAll();
+        this.closeHelp();
+      }
       this.render();
       return;
     }
@@ -588,9 +594,11 @@ export class MusicMaker {
       this.goToPreviousPage();
     } else if (key==="right arrow" || key==="d") {
       this.goToNextPage();
+    } else if (key==="i") {
+      this.openSongImport();
     } else if (key==="9") {
       this.resetKeyTimer=window.setTimeout(()=>{
-        if (this.state.keysDown.has("9") && !this.state.playingMode) this.resetSong();
+        if (this.state.keysDown.has("9")) this.resetSong();
         this.resetKeyTimer=0;
       },1900);
     }
@@ -725,7 +733,6 @@ export class MusicMaker {
   }
 
   resetSong() {
-    this.stopPlayback();
     this.state.pages=[createEmptyPage()];
     this.state.currentPageIndex=0;
     this.state.bpm=150;
@@ -812,6 +819,10 @@ export class MusicMaker {
   handleSpriteClick(name) {
     if (this.state.helpOpen) {
       if (name==="next2") this.advanceHelp();
+      else if (name==="red x") {
+        this.audio.stopAll();
+        this.closeHelp();
+      }
       return;
     }
 
