@@ -1,382 +1,559 @@
-import { AudioEngine } from "./audio.js";
-import { createPage, createProject, serializeProject, validateProject } from "./project.js";
+const STAGE_WIDTH=960;
+const STAGE_HEIGHT=720;
+const GRID_COLUMNS=24;
+const GRID_ROWS=24;
+const GRID_LEFT=400;
+const GRID_TOP=108;
+const GRID_WIDTH=512;
+const GRID_HEIGHT=384;
+const WAVEFORMS=["12.5%","25%","50%","triangle","noise"];
+const WAVEFORM_COSTUMES=["12.5%","25%","50%","triangle","noise"];
+const NOTE_COSTUME_NAMES=["125","25","50","tri","noi","125-tri","25-tri","50-tri","125-noise","25-noise","50-noise","125-tri-noise","25-tri-noise","50-tri-noise","tri-noise","blank"];
+const NOTE_SOURCE_SETS=[
+  [],["pulse125"],["pulse25"],["pulse50"],["triangle"],["noise"],
+  ["pulse125","triangle"],["pulse25","triangle"],["pulse50","triangle"],
+  ["pulse125","noise"],["pulse25","noise"],["pulse50","noise"],
+  ["pulse125","triangle","noise"],["pulse25","triangle","noise"],["pulse50","triangle","noise"],
+  ["triangle","noise"]
+];
+const SOURCE_SOUND_PREFIX={pulse125:"s0",pulse25:"s1",pulse50:"s2",triangle:"tri",noise:"noise"};
+const SOURCE_WAVEFORM_INDEX={pulse125:0,pulse25:1,pulse50:2,triangle:3,noise:4};
+const $=selector=>document.querySelector(selector);
+const canvas=$("#music-maker");
+const context=canvas.getContext("2d",{alpha:false});
+const fileInput=$("#project-file");
+const audioContextClass=window.AudioContext||window.webkitAudioContext;
 
-const audioEngine = new AudioEngine();
-let project = createProject();
-let selectedTool = "draw";
-let isPlaying = false;
-let playbackTimer = null;
-let playbackStep = 0;
-let painting = false;
-let paintValue = true;
-let instrumentWidth = 220;
-let detailsHeight = 150;
-const $ = selector => document.querySelector(selector);
+let scratchProject=null;
+let sprites=[];
+let spriteImages=new Map();
+let noteImages=[];
+let backgroundImage=null;
+let audioContext=null;
+let audioBuffers=new Map();
+let activeSources=new Set();
+let selectedWaveform=0;
+let selectedTool="draw";
+let currentPage=0;
+let bpm=150;
+let isLooping=false;
+let isPlaying=false;
+let isPlayingAll=false;
+let playStep=0;
+let playTimer=null;
+let playStartedAt=0;
+let pages=[createPage()];
+let pointerDown=false;
+let lastPaintedCell="";
+let statusMessage="";
+let statusUntil=0;
+let tempoDigits=[1,5,0];
 
-const elements = {
-  instrumentPanel: $("#instrument-panel"), detailsPanel: $("#details-panel"),
-  workspace: $("#workspace"), instrumentSplitter: $("#instrument-splitter"),
-  detailsSplitter: $("#details-splitter"), noteLabels: $("#note-labels"),
-  noteGrid: $("#note-grid"), stepRuler: $("#step-ruler"),
-  instrumentSelect: $("#instrument-select"), bpmInput: $("#bpm-input"),
-  loopToggle: $("#loop-toggle"), playButton: $("#play-button"),
-  status: $("#status-message"), fileInput: $("#file-input")
-};
-
-function setStatus(message) {
-  elements.status.textContent = message;
+function createPage(){
+  return Array.from({length:GRID_ROWS},()=>Array(GRID_COLUMNS).fill(0));
 }
 
-function getCurrentPage() {
-  return project.pages[project.currentPage];
+function getSprite(name){
+  return sprites.find(sprite=>sprite.target.name===name);
 }
 
-function getMidiNote(row) {
-  return (Number(project.octave) + 1) * 12 - 1 - row;
+function getCostume(sprite,name){
+  return sprite.target.costumes.findIndex(costume=>costume.name===name);
 }
 
-function renderGrid() {
-  const page = getCurrentPage();
-  const noteNames = ["B", "A♯", "A", "G♯", "G", "F♯", "F", "E", "D♯", "D", "C♯", "C", "B", "A♯", "A", "G♯"];
-  elements.noteLabels.replaceChildren();
-  elements.stepRuler.replaceChildren();
-  elements.noteGrid.replaceChildren();
-  elements.stepRuler.style.setProperty("--steps", page.steps);
-  elements.noteGrid.style.setProperty("--steps", page.steps);
+function setCostume(sprite,name){
+  if(!sprite)return;
+  const index=getCostume(sprite,name);
+  if(index>=0)sprite.costumeIndex=index;
+}
 
-  const spacer = document.createElement("div");
-  spacer.className = "note-label";
-  spacer.textContent = "";
-  elements.noteLabels.append(spacer);
+function setStatus(message,duration=1800){
+  statusMessage=message;
+  statusUntil=performance.now()+duration;
+  draw();
+}
 
-  noteNames.forEach((name, row) => {
-    const label = document.createElement("div");
-    label.className = `note-label ${name.includes("♯") ? "black-key" : ""}`;
-    label.textContent = name;
-    elements.noteLabels.append(label);
+function imageForCostume(costume){
+  return spriteImages.get(costume.md5ext);
+}
+
+function loadImage(path){
+  return new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=()=>reject(new Error("Could not load original project image: "+path));
+    image.src=path;
   });
+}
 
-  for (let step = 0; step < page.steps; step += 1) {
-    const number = document.createElement("div");
-    number.className = `step-number ${step % 4 === 0 ? "measure" : ""}`;
-    number.textContent = step % 4 === 0 ? String(step + 1) : "·";
-    elements.stepRuler.append(number);
+async function loadProjectAssets(){
+  const response=await fetch("./assets/scratch-project/project.json");
+  if(!response.ok)throw new Error("Could not load the recovered Scratch project definition ("+response.status+").");
+  scratchProject=await response.json();
+  const stageTarget=scratchProject.targets.find(target=>target.isStage);
+  const stageCostume=stageTarget.costumes[stageTarget.currentCostume||0];
+  backgroundImage=await loadImage("./assets/scratch-project/media/"+stageCostume.md5ext);
+  sprites=scratchProject.targets
+    .filter(target=>!target.isStage)
+    .map(target=>({target,costumeIndex:target.currentCostume||0,visible:target.visible!==false}))
+    .sort((a,b)=>a.target.layerOrder-b.target.layerOrder);
+  const costumeFiles=new Set();
+  for(const sprite of sprites){
+    for(const costume of sprite.target.costumes)costumeFiles.add(costume.md5ext);
   }
+  for(const costumeFile of costumeFiles){
+    const image=await loadImage("./assets/scratch-project/media/"+costumeFile);
+    spriteImages.set(costumeFile,image);
+  }
+  const noteTarget=scratchProject.targets.find(target=>target.name==="note");
+  noteImages=noteTarget.costumes.map(costume=>imageForCostume(costume));
+  draw();
+}
 
-  for (let row = 0; row < page.notes.length; row += 1) {
-    for (let step = 0; step < page.steps; step += 1) {
-      const cell = document.createElement("button");
-      cell.type = "button";
-      cell.className = [
-        "note-cell",
-        page.notes[row][step] ? "filled" : "",
-        row % 2 === 1 ? "black-row" : "",
-        step % 4 === 0 ? "measure-start" : ""
-      ].filter(Boolean).join(" ");
-      cell.dataset.row = row;
-      cell.dataset.step = step;
-      cell.setAttribute("aria-label", `${noteNames[row]} row, step ${step + 1}`);
-      cell.setAttribute("aria-pressed", String(page.notes[row][step]));
-      elements.noteGrid.append(cell);
+function getSpriteBounds(sprite){
+  const costume=sprite.target.costumes[sprite.costumeIndex];
+  const image=imageForCostume(costume);
+  if(!image)return null;
+  const centerX=(240+sprite.target.x)*2;
+  const centerY=(180-sprite.target.y)*2;
+  const left=centerX-costume.rotationCenterX;
+  const top=centerY-costume.rotationCenterY;
+  return {left,top,right:left+image.width,bottom:top+image.height};
+}
+
+function drawSprite(sprite){
+  if(!sprite.visible)return;
+  const costume=sprite.target.costumes[sprite.costumeIndex];
+  if(!costume)return;
+  const image=imageForCostume(costume);
+  if(!image)return;
+  const bounds=getSpriteBounds(sprite);
+  context.drawImage(image,bounds.left,bounds.top);
+}
+
+function drawNotes(){
+  const page=pages[currentPage];
+  const cellWidth=GRID_WIDTH/GRID_COLUMNS;
+  const cellHeight=GRID_HEIGHT/GRID_ROWS;
+  for(let row=0;row<GRID_ROWS;row++){
+    for(let column=0;column<GRID_COLUMNS;column++){
+      const value=page[row][column];
+      if(!value)continue;
+      const costumeIndex=Math.max(0,Math.min(14,value-1));
+      const image=noteImages[costumeIndex];
+      if(!image)continue;
+      const left=GRID_LEFT+column*cellWidth+(cellWidth-image.width)/2;
+      const top=GRID_TOP+row*cellHeight+(cellHeight-image.height)/2;
+      context.drawImage(image,left,top);
     }
   }
-  updateDetails();
-  updatePageControls();
 }
 
-function updateDetails() {
-  $("#detail-pages").textContent = project.pages.length;
-  $("#detail-notes").textContent = getCurrentPage().notes.flat().filter(Boolean).length;
-  $("#page-title").textContent = `Page ${project.currentPage + 1}`;
-  $("#page-counter").textContent = `${project.currentPage + 1} / ${project.pages.length}`;
-  $("#playback-position").textContent = `Page ${project.currentPage + 1} · Step ${playbackStep + 1}`;
-  $("#project-name").textContent = project.name;
+function drawPlayhead(){
+  if(!isPlaying)return;
+  const image=spriteImages.get("a85b5a9419f71b3c2b2f4c62a2719c16.png");
+  if(!image)return;
+  const cellWidth=GRID_WIDTH/GRID_COLUMNS;
+  const x=GRID_LEFT+playStep*cellWidth+cellWidth/2;
+  context.drawImage(image,x-1,GRID_TOP-8);
 }
 
-function updatePageControls() {
-  $("#first-page").disabled = project.currentPage === 0;
-  $("#previous-page").disabled = project.currentPage === 0;
-  $("#next-page").disabled = project.currentPage >= project.pages.length - 1;
-  $("#last-page").disabled = project.currentPage >= project.pages.length - 1;
-  $("#remove-page").disabled = project.pages.length <= 1;
+function drawOverlayStatus(){
+  if(!statusMessage||performance.now()>statusUntil)return;
+  context.save();
+  context.fillStyle="rgba(0,0,0,.88)";
+  context.fillRect(12,680,936,28);
+  context.fillStyle="#ffffff";
+  context.font="bold 18px monospace";
+  context.textAlign="center";
+  context.textBaseline="middle";
+  context.fillText(statusMessage,480,694);
+  context.restore();
 }
 
-function updateCell(row, step, value) {
-  const page = getCurrentPage();
-  if (!page.notes[row] || step >= page.steps) return;
-  page.notes[row][step] = value;
-  const cell = elements.noteGrid.querySelector(`[data-row="${row}"][data-step="${step}"]`);
-  if (cell) {
-    cell.classList.toggle("filled", value);
-    cell.setAttribute("aria-pressed", String(value));
-  }
-  updateDetails();
+function draw(){
+  if(!backgroundImage)return;
+  context.clearRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
+  context.drawImage(backgroundImage,0,0);
+  for(const sprite of sprites)drawSprite(sprite);
+  drawNotes();
+  drawPlayhead();
+  drawOverlayStatus();
 }
 
-function setTool(tool) {
-  selectedTool = tool;
-  document.querySelectorAll("[data-tool]").forEach(button => button.classList.toggle("active", button.dataset.tool === tool));
-}
-
-function changePage(index) {
-  stopPlayback();
-  project.currentPage = Math.max(0, Math.min(project.pages.length - 1, index));
-  playbackStep = 0;
-  renderGrid();
-}
-
-function addPage() {
-  const steps = getCurrentPage().steps;
-  project.pages.splice(project.currentPage + 1, 0, createPage(steps));
-  changePage(project.currentPage + 1);
-}
-
-function removePage() {
-  if (project.pages.length <= 1) return;
-  project.pages.splice(project.currentPage, 1);
-  changePage(Math.min(project.currentPage, project.pages.length - 1));
-}
-
-async function playStep(step) {
-  const page = getCurrentPage();
-  const secondsPerStep = 60 / project.bpm / 4;
-  const when = audioEngine.context.currentTime + 0.015;
-  const notes = [];
-  page.notes.forEach((row, rowIndex) => {
-    if (row[step]) notes.push(audioEngine.playNote(project.instrument, getMidiNote(rowIndex), when, secondsPerStep * 0.92));
+function updateWaveformSprites(){
+  const names=["12.5%","25%","50%","triangle","noise"];
+  names.forEach((name,index)=>{
+    const sprite=getSprite(name);
+    if(sprite)setCostume(sprite,index===selectedWaveform?name.replace("triangle","tri").replace("noise","noise")+"-select":name==="triangle"?"tri-neutral":name+"-neutral");
   });
-  await Promise.all(notes);
-  elements.noteGrid.querySelectorAll(".playing").forEach(cell => cell.classList.remove("playing"));
-  elements.noteGrid.querySelectorAll(`[data-step="${step}"]`).forEach(cell => cell.classList.add("playing"));
+  draw();
 }
 
-async function startPlayback() {
-  if (isPlaying) return;
-  try {
-    await audioEngine.initialize(true);
-    isPlaying = true;
-    elements.playButton.textContent = "Ⅱ";
-    elements.playButton.setAttribute("aria-label", "Pause");
-    setStatus("Playing");
-    playbackStep = 0;
-    const tick = async () => {
-      if (!isPlaying) return;
-      await playStep(playbackStep);
-      playbackStep += 1;
-      if (playbackStep >= getCurrentPage().steps) {
-        playbackStep = 0;
-        if (!project.loop) {
-          stopPlayback();
-          return;
-        }
-      }
-      playbackTimer = window.setTimeout(tick, 60000 / project.bpm / 4);
-      updateDetails();
-    };
-    tick();
-  } catch (error) {
-    stopPlayback();
-    setStatus(error.message);
-    console.error(error);
+function updateLoopSprite(){
+  const sprite=getSprite("lp");
+  if(sprite)setCostume(sprite,isLooping?"loop-on-neutral":"loop-off-neutral");
+  draw();
+}
+
+function updatePlaybackSprites(){
+  const play=getSprite("play");
+  const fullPlay=getSprite("fullplay");
+  if(play)setCostume(play,isPlaying?"stop-neutral":"play-neutral");
+  if(fullPlay)setCostume(fullPlay,isPlayingAll?"stop-neutral":"fullplay-neutral");
+  draw();
+}
+
+function updateTempoDigits(){
+  const digits=String(Math.round(bpm)).padStart(3,"0").slice(-3).split("").map(Number);
+  tempoDigits=digits;
+  ["tmp l1","tmp l2","tmp l3"].forEach((name,index)=>{
+    const sprite=getSprite(name);
+    if(sprite)setCostume(sprite,String(digits[index]));
+  });
+  draw();
+}
+
+function updatePageDigits(){
+  const digits=String(currentPage+1).padStart(2,"0").slice(-2).split("");
+  const left=getSprite("1");
+  const right=getSprite("3");
+  if(left)setCostume(left,digits[0]);
+  if(right)setCostume(right,digits[1]);
+  draw();
+}
+
+function updateEraserSprite(){
+  const eraser=getSprite("eraser");
+  if(eraser)setCostume(eraser,selectedTool==="erase"?"eraser-hover":"eraser-neutral");
+  draw();
+}
+
+function getCanvasPoint(event){
+  const bounds=canvas.getBoundingClientRect();
+  return {
+    x:(event.clientX-bounds.left)*STAGE_WIDTH/bounds.width,
+    y:(event.clientY-bounds.top)*STAGE_HEIGHT/bounds.height
+  };
+}
+
+function getGridCell(point){
+  const cellWidth=GRID_WIDTH/GRID_COLUMNS;
+  const cellHeight=GRID_HEIGHT/GRID_ROWS;
+  const column=Math.floor((point.x-GRID_LEFT)/cellWidth);
+  const row=Math.floor((point.y-GRID_TOP)/cellHeight);
+  if(row<0||row>=GRID_ROWS||column<0||column>=GRID_COLUMNS)return null;
+  return {row,column};
+}
+
+function setCell(row,column){
+  const page=pages[currentPage];
+  const currentValue=page[row][column];
+  if(selectedTool==="erase"){
+    if(currentValue===0)return;
+    page[row][column]=0;
+  }else{
+    const currentSources=currentValue?NOTE_SOURCE_SETS[currentValue]:[];
+    const sourceName=["pulse125","pulse25","pulse50","triangle","noise"][selectedWaveform];
+    const nextSources=currentSources.includes(sourceName)
+      ?currentSources.filter(source=>source!==sourceName)
+      :[...currentSources,sourceName];
+    page[row][column]=getCostumeValue(nextSources);
+  }
+  draw();
+  if(page[row][column])playCell(row,column,page[row][column]);
+}
+
+function getCostumeValue(sources){
+  if(!sources.length)return 0;
+  const normalized=[...sources].sort((a,b)=>SOURCE_WAVEFORM_INDEX[a]-SOURCE_WAVEFORM_INDEX[b]);
+  const index=NOTE_SOURCE_SETS.findIndex(candidate=>candidate.length===normalized.length&&candidate.every((value,i)=>value===normalized[i]));
+  return index<0?0:index+1;
+}
+
+function hitSprite(point){
+  for(let index=sprites.length-1;index>=0;index--){
+    const sprite=sprites[index];
+    if(!sprite.visible)continue;
+    const bounds=getSpriteBounds(sprite);
+    if(bounds&&point.x*2>=bounds.left&&point.x*2<=bounds.right&&point.y*2>=bounds.top&&point.y*2<=bounds.bottom)return sprite.target.name;
+  }
+  return null;
+}
+
+function changePage(nextPage){
+  currentPage=Math.max(0,Math.min(pages.length-1,nextPage));
+  updatePageDigits();
+  setStatus("PAGE "+(currentPage+1));
+  draw();
+}
+
+function addPage(){
+  if(pages.length>=99){setStatus("PAGE LIMIT REACHED");return;}
+  pages.splice(currentPage+1,0,createPage());
+  changePage(currentPage+1);
+}
+
+function removePage(){
+  if(pages.length<=1){setStatus("CANNOT REMOVE LAST PAGE");return;}
+  pages.splice(currentPage,1);
+  changePage(Math.min(currentPage,pages.length-1));
+}
+
+function setWaveform(index){
+  selectedWaveform=index;
+  selectedTool="draw";
+  updateWaveformSprites();
+  updateEraserSprite();
+  setStatus(WAVEFORMS[index].toUpperCase());
+}
+
+function stopPlayback(){
+  if(playTimer!==null)clearTimeout(playTimer);
+  playTimer=null;
+  isPlaying=false;
+  isPlayingAll=false;
+  playStep=0;
+  for(const source of activeSources){
+    try{source.stop();}catch(error){if(error.name!=="InvalidStateError")throw error;}
+  }
+  activeSources.clear();
+  updatePlaybackSprites();
+}
+
+async function ensureAudio(){
+  if(!audioContext){
+    if(!audioContextClass)throw new Error("Web Audio is not supported by this browser.");
+    audioContext=new audioContextClass();
+  }
+  if(audioContext.state==="suspended")await audioContext.resume();
+}
+
+async function loadSoundBuffer(path){
+  if(!audioBuffers.has(path)){
+    const response=await fetch(path);
+    if(!response.ok)throw new Error("Could not load original sound "+path+" ("+response.status+").");
+    const buffer=await response.arrayBuffer();
+    audioBuffers.set(path,audioContext.decodeAudioData(buffer));
+  }
+  return audioBuffers.get(path);
+}
+
+async function playSound(path,when=audioContext.currentTime){
+  const buffer=await loadSoundBuffer(path);
+  const source=audioContext.createBufferSource();
+  source.buffer=buffer;
+  source.connect(audioContext.destination);
+  source.onended=()=>{activeSources.delete(source);source.disconnect();};
+  activeSources.add(source);
+  source.start(when);
+}
+
+async function playCell(row,column,value){
+  await ensureAudio();
+  const sources=NOTE_SOURCE_SETS[value]||[];
+  const sampleNumber=GRID_ROWS-row;
+  for(const source of sources){
+    const prefix=SOURCE_SOUND_PREFIX[source];
+    const file=getSoundFile(prefix+"-"+sampleNumber);
+    if(file)playSound("./assets/scratch-project/media/"+file);
   }
 }
 
-function stopPlayback() {
-  isPlaying = false;
-  window.clearTimeout(playbackTimer);
-  playbackTimer = null;
-  audioEngine.stopAll();
-  elements.playButton.textContent = "▶";
-  elements.playButton.setAttribute("aria-label", "Play");
-  elements.noteGrid.querySelectorAll(".playing").forEach(cell => cell.classList.remove("playing"));
-  setStatus("Ready");
+function getSoundFile(soundName){
+  const noteTarget=scratchProject.targets.find(target=>target.name==="note");
+  return noteTarget?.sounds.find(sound=>sound.name===soundName)?.md5ext||null;
 }
 
-function downloadFile(filename, content, type) {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
+async function playCurrentStep(){
+  if(!isPlaying)return;
+  const page=pages[currentPage];
+  for(let row=0;row<GRID_ROWS;row++){
+    const value=page[row][playStep];
+    if(value)playCell(row,playStep,value);
+  }
+  draw();
+  playStep+=1;
+  if(playStep>=GRID_COLUMNS){
+    if(isPlayingAll&&currentPage<pages.length-1){
+      currentPage+=1;
+      playStep=0;
+      updatePageDigits();
+    }else if(isLooping){
+      playStep=0;
+      if(isPlayingAll)currentPage=0;
+    }else{
+      stopPlayback();
+      return;
+    }
+  }
+  const interval=60000/Math.max(30,Math.min(300,bpm))/4;
+  playTimer=setTimeout(playCurrentStep,interval);
+}
+
+async function startPlayback(allPages=false){
+  if(isPlaying){stopPlayback();return;}
+  await ensureAudio();
+  isPlaying=true;
+  isPlayingAll=allPages;
+  playStep=0;
+  if(allPages)currentPage=0;
+  updatePageDigits();
+  updatePlaybackSprites();
+  playCurrentStep();
+}
+
+function toggleLoop(){
+  isLooping=!isLooping;
+  updateLoopSprite();
+  setStatus(isLooping?"LOOP ON":"LOOP OFF");
+}
+
+function adjustTempo(amount){
+  bpm=Math.max(30,Math.min(300,bpm+amount));
+  updateTempoDigits();
+  setStatus("TEMPO "+bpm+" BPM");
+}
+
+function exportProject(){
+  const data={format:"8-bit-music-maker",version:1,bpm,loop:isLooping,currentPage,pages};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement("a");
+  anchor.href=url;
+  anchor.download="8-bit-music-maker.json";
   anchor.click();
   URL.revokeObjectURL(url);
+  setStatus("PROJECT EXPORTED");
 }
 
-function exportProject() {
-  downloadFile(`${project.name.replace(/[^a-z0-9-_]+/gi, "-") || "song"}.json`, serializeProject(project), "application/json");
-  setStatus("JSON project exported");
-}
-
-function importProjectText(source) {
-  let parsed;
-  try {
-    parsed = JSON.parse(source);
-  } catch (error) {
-    throw new Error("The template must be valid JSON. JavaScript execution is intentionally not enabled for imports.");
-  }
-  project = validateProject(parsed);
-  stopPlayback();
-  syncControls();
-  renderGrid();
-  setStatus("Project imported");
-}
-
-function syncControls() {
-  elements.bpmInput.value = project.bpm;
-  elements.loopToggle.checked = project.loop;
-  $("#octave-select").value = String(project.octave);
-  $("#step-count").value = String(getCurrentPage().steps);
-  $("#project-name").textContent = project.name;
-}
-
-function configureInstrumentList(files) {
-  const instruments = [...new Set(files
-    .filter(file => file.path.includes("/instruments/"))
-    .map(file => file.path.split("/")[3]))]
-    .sort((a, b) => Number(a.split("-")[0]) - Number(b.split("-")[0]));
-  elements.instrumentSelect.replaceChildren();
-  instruments.forEach(instrument => {
-    const option = document.createElement("option");
-    option.value = instrument;
-    option.textContent = instrument.replace(/^d+-/, "").replace(/-/g, " ").replace(/w/g, letter => letter.toUpperCase());
-    elements.instrumentSelect.append(option);
+function importProject(value){
+  if(!value||value.format!=="8-bit-music-maker"||!Array.isArray(value.pages)||!value.pages.length)throw new Error("This is not an 8-Bit Music Maker JSON project.");
+  const importedPages=value.pages.map((page,index)=>{
+    if(!Array.isArray(page)||page.length!==GRID_ROWS||page.some(row=>!Array.isArray(row)||row.length!==GRID_COLUMNS||row.some(cell=>!Number.isInteger(cell)||cell<0||cell>15)))throw new Error("Page "+(index+1)+" has an invalid 24 × 24 note grid.");
+    return page.map(row=>[...row]);
   });
-  elements.instrumentSelect.value = project.instrument;
-  $("#asset-status").textContent = `${files.length} original samples ready`;
+  pages=importedPages;
+  currentPage=Math.max(0,Math.min(pages.length-1,Number(value.currentPage)||0));
+  bpm=Math.max(30,Math.min(300,Number(value.bpm)||150));
+  isLooping=Boolean(value.loop);
+  updateLoopSprite();
+  updateTempoDigits();
+  updatePageDigits();
+  draw();
+  setStatus("PROJECT IMPORTED");
 }
 
-function resizeWorkspace() {
-  elements.workspace.style.gridTemplateColumns = `${instrumentWidth}px 7px minmax(0,1fr)`;
-  elements.detailsPanel.style.height = `${detailsHeight}px`;
-  document.querySelector(".app-shell").style.gridTemplateRows = `58px 58px minmax(120px,1fr) 7px ${detailsHeight}px`;
-}
-
-function makeSplitterDraggable(splitter, orientation) {
-  let startPosition = 0;
-  let startSize = 0;
-  splitter.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    startPosition = orientation === "vertical" ? event.clientX : event.clientY;
-    startSize = orientation === "vertical" ? instrumentWidth : detailsHeight;
-    splitter.classList.add("dragging");
-    document.body.classList.add("dragging-splitter");
-    if (orientation === "horizontal") document.body.classList.add("horizontal-drag");
-    splitter.setPointerCapture(event.pointerId);
-  });
-  splitter.addEventListener("pointermove", event => {
-    if (!splitter.hasPointerCapture(event.pointerId)) return;
-    const delta = (orientation === "vertical" ? event.clientX : event.clientY) - startPosition;
-    if (orientation === "vertical") {
-      instrumentWidth = Math.max(0, Math.min(420, startSize + delta));
-      elements.instrumentPanel.classList.toggle("is-collapsed", instrumentWidth < 50);
-    } else {
-      detailsHeight = Math.max(0, Math.min(window.innerHeight * 0.55, startSize - delta));
-      elements.detailsPanel.classList.toggle("is-collapsed", detailsHeight < 35);
-    }
-    resizeWorkspace();
-  });
-  const finish = () => {
-    splitter.classList.remove("dragging");
-    document.body.classList.remove("dragging-splitter", "horizontal-drag");
+function importProjectFile(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{importProject(JSON.parse(reader.result));}
+    catch(error){setStatus("IMPORT ERROR: "+error.message,5000);}
   };
-  splitter.addEventListener("pointerup", finish);
-  splitter.addEventListener("pointercancel", finish);
-  splitter.addEventListener("keydown", event => {
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
-    event.preventDefault();
-    const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -12 : 12;
-    if (orientation === "vertical") instrumentWidth = Math.max(0, Math.min(420, instrumentWidth + delta));
-    else detailsHeight = Math.max(0, Math.min(window.innerHeight * 0.55, detailsHeight + delta));
-    resizeWorkspace();
-  });
+  reader.onerror=()=>setStatus("COULD NOT READ PROJECT FILE",5000);
+  reader.readAsText(file);
 }
 
-elements.noteGrid.addEventListener("pointerdown", event => {
-  const cell = event.target.closest(".note-cell");
-  if (!cell) return;
-  event.preventDefault();
-  painting = true;
-  const row = Number(cell.dataset.row);
-  const step = Number(cell.dataset.step);
-  paintValue = selectedTool === "erase" ? false : !getCurrentPage().notes[row][step];
-  updateCell(row, step, paintValue);
-});
-elements.noteGrid.addEventListener("pointerover", event => {
-  if (!painting) return;
-  const cell = event.target.closest(".note-cell");
-  if (cell) updateCell(Number(cell.dataset.row), Number(cell.dataset.step), paintValue);
-});
-window.addEventListener("pointerup", () => { painting = false; });
-
-$("#play-button").addEventListener("click", () => isPlaying ? stopPlayback() : startPlayback());
-$("#stop-button").addEventListener("click", stopPlayback);
-$("#bpm-input").addEventListener("change", event => { project.bpm = Math.min(300, Math.max(30, Number(event.target.value) || 150)); event.target.value = project.bpm; });
-$("#loop-toggle").addEventListener("change", event => { project.loop = event.target.checked; });
-elements.instrumentSelect.addEventListener("change", event => { project.instrument = event.target.value; });
-$("#octave-select").addEventListener("change", event => { project.octave = Number(event.target.value); });
-$("#step-count").addEventListener("change", event => {
-  const nextSteps = Number(event.target.value);
-  const page = getCurrentPage();
-  page.notes = page.notes.map(row => Array.from({ length: nextSteps }, (_, index) => row[index] || false));
-  page.steps = nextSteps;
-  renderGrid();
-});
-$("#clear-page").addEventListener("click", () => { getCurrentPage().notes.forEach(row => row.fill(false)); renderGrid(); });
-document.querySelectorAll("[data-tool]").forEach(button => button.addEventListener("click", () => setTool(button.dataset.tool)));
-$("#add-page").addEventListener("click", addPage);
-$("#remove-page").addEventListener("click", removePage);
-$("#first-page").addEventListener("click", () => changePage(0));
-$("#previous-page").addEventListener("click", () => changePage(project.currentPage - 1));
-$("#next-page").addEventListener("click", () => changePage(project.currentPage + 1));
-$("#last-page").addEventListener("click", () => changePage(project.pages.length - 1));
-$("#export-json").addEventListener("click", exportProject);
-$("#import-json").addEventListener("click", () => elements.fileInput.click());
-elements.fileInput.addEventListener("change", async event => {
-  const [file] = event.target.files;
-  if (!file) return;
-  try { importProjectText(await file.text()); }
-  catch (error) { setStatus(error.message); alert(error.message); }
-  event.target.value = "";
-});
-$("#import-template").addEventListener("click", () => {
-  const template = window.prompt("Paste a JSON song template to import:");
-  if (template === null || !template.trim()) return;
-  try { importProjectText(template); }
-  catch (error) { setStatus(error.message); alert(error.message); }
-});
-$("#new-project").addEventListener("click", () => {
-  if (!window.confirm("Create a new song? Unsaved changes will be lost.")) return;
-  project = createProject();
-  syncControls();
-  renderGrid();
-  stopPlayback();
-});
-$("#collapse-instruments").addEventListener("click", () => {
-  instrumentWidth = instrumentWidth > 0 ? 0 : 220;
-  elements.instrumentPanel.classList.toggle("is-collapsed", instrumentWidth === 0);
-  resizeWorkspace();
-});
-$("#collapse-details").addEventListener("click", () => {
-  detailsHeight = detailsHeight > 35 ? 0 : 150;
-  elements.detailsPanel.classList.toggle("is-collapsed", detailsHeight === 0);
-  resizeWorkspace();
-});
-makeSplitterDraggable(elements.instrumentSplitter, "vertical");
-makeSplitterDraggable(elements.detailsSplitter, "horizontal");
-
-async function initialize() {
-  renderGrid();
-  syncControls();
-  resizeWorkspace();
-  try {
-    const files = await audioEngine.initialize();
-    configureInstrumentList(files);
-    setStatus("Original samples loaded");
-  } catch (error) {
-    $("#asset-status").textContent = "Sample loading failed";
-    setStatus(error.message);
-    console.error(error);
+function handleSpriteClick(name){
+  if(WAVEFORM_COSTUMES.includes(name)){
+    setWaveform(WAVEFORM_COSTUMES.indexOf(name));
+    return;
+  }
+  switch(name){
+    case "play":startPlayback(false).catch(error=>setStatus(error.message,5000));break;
+    case "fullplay":startPlayback(true).catch(error=>setStatus(error.message,5000));break;
+    case "lp":toggleLoop();break;
+    case "first":changePage(0);break;
+    case "prev":changePage(currentPage-1);break;
+    case "next":changePage(currentPage+1);break;
+    case "last":changePage(pages.length-1);break;
+    case "addpage":addPage();break;
+    case "rmpage":removePage();break;
+    case "eraser":selectedTool=selectedTool==="erase"?"draw":"erase";updateEraserSprite();setStatus(selectedTool==="erase"?"ERASER":"DRAW");break;
+    case "tmp":adjustTempo(5);break;
+    case "get":exportProject();break;
+    case "import":fileInput.click();break;
+    case "help":setStatus("CLICK A GRID CELL TO ADD A NOTE · SPACE TO PLAY",4000);break;
+    default:break;
   }
 }
 
-initialize();
+function handlePointerDown(event){
+  const point=getCanvasPoint(event);
+  const cell=getGridCell(point);
+  if(cell){
+    pointerDown=true;
+    lastPaintedCell="";
+    setCell(cell.row,cell.column);
+    lastPaintedCell=cell.row+":"+cell.column;
+    canvas.setPointerCapture(event.pointerId);
+    return;
+  }
+  const spriteName=hitSprite(point);
+  if(spriteName)handleSpriteClick(spriteName);
+}
+
+function handlePointerMove(event){
+  if(!pointerDown)return;
+  const cell=getGridCell(getCanvasPoint(event));
+  if(!cell)return;
+  const key=cell.row+":"+cell.column;
+  if(key===lastPaintedCell)return;
+  lastPaintedCell=key;
+  setCell(cell.row,cell.column);
+}
+
+function handlePointerUp(){
+  pointerDown=false;
+  lastPaintedCell="";
+}
+
+function handleKeyDown(event){
+  if(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement)return;
+  if(event.code==="Space"){event.preventDefault();startPlayback(false).catch(error=>setStatus(error.message,5000));}
+  else if(event.key==="ArrowLeft")changePage(currentPage-1);
+  else if(event.key==="ArrowRight")changePage(currentPage+1);
+  else if(event.key>="1"&&event.key<="5")setWaveform(Number(event.key)-1);
+  else if(event.key==="Delete"||event.key==="Backspace"){selectedTool="erase";updateEraserSprite();}
+  else if(event.key==="+"||event.key==="=")adjustTempo(1);
+  else if(event.key==="-")adjustTempo(-1);
+  else if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="s"){event.preventDefault();exportProject();}
+  else if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="o"){event.preventDefault();fileInput.click();}
+}
+
+function initializeControls(){
+  canvas.addEventListener("pointerdown",handlePointerDown);
+  canvas.addEventListener("pointermove",handlePointerMove);
+  canvas.addEventListener("pointerup",handlePointerUp);
+  canvas.addEventListener("pointercancel",handlePointerUp);
+  window.addEventListener("keydown",handleKeyDown);
+  fileInput.addEventListener("change",()=>{
+    const file=fileInput.files?.[0];
+    if(file)importProjectFile(file);
+    fileInput.value="";
+  });
+  window.addEventListener("blur",handlePointerUp);
+}
+
+async function start(){
+  initializeControls();
+  try{
+    await loadProjectAssets();
+    updateWaveformSprites();
+    updateLoopSprite();
+    updateTempoDigits();
+    updatePageDigits();
+    setStatus("READY");
+  }catch(error){
+    console.error(error);
+    context.fillStyle="#000";
+    context.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
+    context.fillStyle="#fff";
+    context.font="24px monospace";
+    context.fillText("Could not load original project assets.",40,80);
+    context.font="16px monospace";
+    context.fillText(error.message,40,116);
+  }
+}
+
+start();
