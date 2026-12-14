@@ -468,6 +468,7 @@ export class MusicMaker {
     this.audio.startFromGesture();
     const point=this.getStagePoint(event);
     this.updateMouse(point);
+    this.updateHover(point);
     this.state.mouseDown=true;
     this.state.pointerDown=true;
     const hit=this.hitTest(point);
