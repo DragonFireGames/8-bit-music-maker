@@ -41,6 +41,7 @@ export class MusicMaker {
     this.state = {
       pages:[createEmptyPage()],
       currentPageIndex:0,
+      name:"Untitled",
       bpm:150,
       loop:false,
       waveform:1,
@@ -735,6 +736,7 @@ export class MusicMaker {
   resetSong() {
     this.state.pages=[createEmptyPage()];
     this.state.currentPageIndex=0;
+    this.state.name="Untitled";
     this.state.bpm=150;
     this.lastPreviewRow=null;
     this.lastErasedIndex=-1;
@@ -912,6 +914,7 @@ export class MusicMaker {
     this.stopPlayback();
     this.state.pages=song.pages.map(page=>[...page]);
     this.state.currentPageIndex=0;
+    this.state.name=song.name;
     this.state.bpm=song.bpm;
     this.state.loop=song.loop;
     this.state.erasing=false;
@@ -926,7 +929,7 @@ export class MusicMaker {
       const song=normalizeSong({
         format:"8-bit-music-maker",
         version:1,
-        name:"Untitled",
+        name:this.state.name||"Untitled",
         bpm:this.state.bpm,
         loop:this.state.loop,
         pages:this.state.pages
@@ -936,11 +939,12 @@ export class MusicMaker {
         this.setSpriteMessage("get","Place some notes first.",4000);
         return;
       }
+      const safeName=song.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"song";
       const blob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
       const downloadUrl=URL.createObjectURL(blob);
       const link=document.createElement("a");
       link.href=downloadUrl;
-      link.download="untitled.json";
+      link.download=safeName+".json";
       link.hidden=true;
       document.body.appendChild(link);
       link.click();
