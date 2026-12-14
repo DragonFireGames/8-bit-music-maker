@@ -1158,8 +1158,8 @@ export class MusicMaker {
     return song;
   }
 
-  exportSong() {
-    if (this.state.playingMode || this.state.erasing) return;
+  async exportSong() {
+    if (this.state.playingMode || this.state.erasing || this.exportingSong) return;
     try {
       const song=normalizeSong({
         format:"8-bit-music-maker",
@@ -1174,22 +1174,47 @@ export class MusicMaker {
         this.setSpriteMessage("get","Place some notes first.",4000);
         return;
       }
-      const safeName=song.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"song";
-      const blob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
-      const downloadUrl=URL.createObjectURL(blob);
-      const link=document.createElement("a");
-      link.href=downloadUrl;
-      link.download=safeName+".json";
-      link.hidden=true;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
+
+      const requestedName=window.prompt("Name both exported files (without the .wav or .json extension):",song.name);
+      if (requestedName===null) return;
+      const fileName=requestedName.trim()
+        .replace(/[<>:"/\\|?*\\u0000-\\u001f]/g,"-")
+        .replace(/\\s+/g," ")
+        .replace(/[. ]+$/g,"")
+        .replace(/\\.(?:wav|mp3|json)$/i,"")
+        .slice(0,120);
+      if (!fileName) {
+        this.audio.playEffect("error.wav",0.5);
+        this.setSpriteMessage("get","Enter a valid file name to export.",4000);
+        return;
+      }
+
+      song.name=fileName;
+      this.exportingSong=true;
+      this.setSpriteMessage("get","Rendering WAV audio...",0);
+      const wavBlob=await this.audio.renderSong(song);
+      const jsonBlob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
+      this.downloadBlob(wavBlob,fileName+".wav");
+      this.downloadBlob(jsonBlob,fileName+".json");
       this.audio.playEffect("pop.wav",0.5);
-      this.setSpriteMessage("get","Song exported as JSON.",3000);
+      this.setSpriteMessage("get",`Exported ${fileName}.wav and .json.`,5000);
     } catch (error) {
       this.reportError(error,"get");
+    } finally {
+      this.exportingSong=false;
     }
+  }
+
+  downloadBlob(blob,fileName) {
+    const downloadUrl=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=downloadUrl;
+    link.download=fileName;
+    link.hidden=true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(downloadUrl),60000);
   }
 
   openSongImport() {
