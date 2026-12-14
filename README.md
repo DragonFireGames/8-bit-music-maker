@@ -16,7 +16,7 @@ The application preserves the original canvas interface, artwork, note layout, w
 
 ## Song files
 
-Songs use a versioned JSON format. Each file stores its BPM, loop setting, and an ordered array of pages. Each page is a row-major array of 768 note values (32 columns by 24 rows); values from 0 through 15 represent empty cells and the supported waveform combinations. Exporting prompts for a shared file name and downloads both a JSON song and a 16-bit PCM WAV of one complete song pass.
+Songs use a versioned JSON-based `.8bmm` format. Each file stores its BPM, loop setting, and an ordered array of pages. Each page is a row-major array of 768 note values (32 columns by 24 rows); values from 0 through 15 represent empty cells and the supported waveform combinations. Exporting prompts for a shared file name and downloads both an `.8bmm` song file (JSON-formatted internally) and a 16-bit PCM WAV of one complete song pass.
 
 See [docs/song-format.md](docs/song-format.md) for the complete schema.
 
