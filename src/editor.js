@@ -241,8 +241,9 @@ export class MusicMaker {
         : (hover==="lp"?0:3);
     }
 
-    for (const name of ["play","fullplay"]) {
-      this.setSpriteCostume(name,state.playingMode
+    for (const [name,mode] of [["play","page"],["fullplay","song"]]) {
+      const active=state.playingMode===mode;
+      this.setSpriteCostume(name,active
         ? (hover===name?2:1)
         : (hover===name?0:3));
     }
@@ -252,8 +253,8 @@ export class MusicMaker {
       if (state.erasing && (state.mouseErasing || state.keyboardErasing)) {
         eraser.x = this.mouseX;
         eraser.y = this.mouseY;
-        const cell = this.getGridCell();
-        eraser.costumeIndex = cell && cell.row%2===0 ? 2 : 3;
+        // The square costumes are Scratch's temporary erase stamps, not the cursor.
+        eraser.costumeIndex = 1;
         eraser.layer = 40;
       } else {
         eraser.x = -207;
@@ -744,9 +745,15 @@ export class MusicMaker {
   }
 
   togglePlayback(mode) {
-    if (this.state.playingMode) {
+    if (this.state.playingMode===mode) {
       this.stopPlayback();
       return;
+    }
+
+    if (this.state.playingMode) {
+      this.state.playingMode=null;
+      this.state.playbackColumn=0;
+      this.playbackToken+=1;
     }
     this.startPlayback(mode);
   }
