@@ -452,6 +452,7 @@ function exportProject(){
 }
 
 async function showProjectCode(){
+  exportProject();
   const code=JSON.stringify(getProjectData());
   try{
     if(navigator.clipboard?.writeText){
@@ -596,6 +597,7 @@ function handlePointerUp(){
 }
 
 function handleKeyDown(event){
+  if(helpVisible&&event.key==="Escape"){hideHelp();return;}
   if(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement)return;
   if(event.code==="Space"){event.preventDefault();startPlayback(false).catch(error=>setStatus(error.message,5000));}
   else if(event.key==="ArrowLeft")changePage(currentPage-1);
