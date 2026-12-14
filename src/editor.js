@@ -10,7 +10,7 @@ const GRID_ROWS = 24;
 const NOTE_LAYER = 28;
 const PLAYHEAD_START_X = -40;
 const QUARTER_BEAT = 0.25;
-const ERASER_PRESS_DURATION = 35;
+const MAX_HISTORY_ENTRIES = 100;
 const TOOLTIP_TEXT = {
   "12.5%":"Hotkey: 1",
   "25%":"Hotkey: 2",
@@ -51,7 +51,6 @@ export class MusicMaker {
       helpOpen:false,
       helpPage:0,
       erasing:false,
-      eraserPressUntil:0,
       mouseErasing:false,
       keyboardErasing:false,
       eraserHasEnteredGrid:false,
@@ -60,6 +59,9 @@ export class MusicMaker {
       keysDown:new Set(),
       hoveredName:null
     };
+    this.undoStack = [];
+    this.redoStack = [];
+    this.historyTransaction = null;
     this.mouseX = -10000;
     this.mouseY = -10000;
     this.lastPreviewRow = null;
@@ -95,6 +97,68 @@ export class MusicMaker {
 
   getCurrentPage() {
     return this.state.pages[this.state.currentPageIndex] || this.state.pages[0];
+  }
+
+  createHistorySnapshot() {
+    return {
+      pages:this.state.pages.map(page=>[...page]),
+      currentPageIndex:this.state.currentPageIndex,
+      name:this.state.name,
+      bpm:this.state.bpm,
+      loop:this.state.loop
+    };
+  }
+
+  beginHistoryTransaction() {
+    if (!this.historyTransaction) this.historyTransaction=this.createHistorySnapshot();
+  }
+
+  commitHistoryTransaction() {
+    if (!this.historyTransaction) return;
+    const previous=this.historyTransaction;
+    const current=this.createHistorySnapshot();
+    this.historyTransaction=null;
+    if (JSON.stringify(previous)===JSON.stringify(current)) return;
+
+    this.undoStack.push(previous);
+    if (this.undoStack.length>MAX_HISTORY_ENTRIES) this.undoStack.shift();
+    this.redoStack.length=0;
+  }
+
+  restoreHistorySnapshot(snapshot) {
+    if (this.state.playingMode) {
+      this.state.playingMode=null;
+      this.state.playbackColumn=0;
+      this.playbackToken+=1;
+    }
+    this.state.pages=snapshot.pages.map(page=>[...page]);
+    this.state.currentPageIndex=Math.min(snapshot.currentPageIndex,this.state.pages.length-1);
+    this.state.name=snapshot.name;
+    this.state.bpm=snapshot.bpm;
+    this.state.loop=snapshot.loop;
+    this.state.mouseErasing=false;
+    this.state.keyboardErasing=false;
+    this.state.eraserHasEnteredGrid=false;
+    this.state.erasing=false;
+    this.lastPreviewRow=null;
+    this.lastErasedIndex=-1;
+    this.restoreEraserSprite();
+    this.render();
+  }
+
+  undo() {
+    this.commitHistoryTransaction();
+    if (!this.undoStack.length) return;
+    this.redoStack.push(this.createHistorySnapshot());
+    this.restoreHistorySnapshot(this.undoStack.pop());
+  }
+
+  redo() {
+    this.commitHistoryTransaction();
+    if (!this.redoStack.length) return;
+    this.undoStack.push(this.createHistorySnapshot());
+    if (this.undoStack.length>MAX_HISTORY_ENTRIES) this.undoStack.shift();
+    this.restoreHistorySnapshot(this.redoStack.pop());
   }
 
   start() {
@@ -265,9 +329,7 @@ export class MusicMaker {
         if (state.pointerDown && cell) {
           // Scratch snaps to the cell, stamps one unit upward, then returns.
           eraser.x = cell.x;
-          const snappedY=cell.y-1;
-          const pressOffset=performance.now()<state.eraserPressUntil?1:0;
-          eraser.y=snappedY+pressOffset;
+          eraser.y=cell.y-1;
         } else {
           eraser.x = this.mouseX;
           eraser.y = this.mouseY;
@@ -553,6 +615,7 @@ export class MusicMaker {
     this.updateHover(point);
     const cell=this.getGridCell();
 
+    if (this.state.mouseErasing && cell) this.state.eraserHasEnteredGrid=true;
     if (this.state.mouseErasing && this.state.eraserHasEnteredGrid && !cell) {
       this.deactivateMouseEraser();
     }
@@ -573,6 +636,7 @@ export class MusicMaker {
     this.state.mouseDown=false;
     this.state.pointerDown=false;
     this.state.erasing=this.state.mouseErasing || this.state.keyboardErasing;
+    this.commitHistoryTransaction();
     this.lastErasedIndex=-1;
     this.state.hoveredName=this.hitTest(event?this.getStagePoint(event):{x:-10000,y:-10000})?.name||null;
     this.render();
@@ -585,7 +649,6 @@ export class MusicMaker {
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
-    this.state.eraserPressUntil=0;
     this.state.erasing=false;
     this.mouseX=-10000;
     this.mouseY=-10000;
@@ -611,6 +674,13 @@ export class MusicMaker {
   onKeyDown(event) {
     const key=this.normalizeKey(event.key);
     if (key==="space") event.preventDefault();
+    if ((event.metaKey || event.ctrlKey) && key==="z") {
+      event.preventDefault();
+      if (this.state.helpOpen || event.repeat) return;
+      if (event.shiftKey) this.redo();
+      else this.undo();
+      return;
+    }
     if (this.state.keysDown.has(key) || event.repeat) return;
     this.state.keysDown.add(key);
     this.audio.startFromGesture();
@@ -653,6 +723,7 @@ export class MusicMaker {
     if (key==="e") {
       this.state.keyboardErasing=false;
       this.state.erasing=this.state.mouseErasing;
+      this.commitHistoryTransaction();
       this.lastErasedIndex=-1;
       if (!this.state.mouseErasing) this.restoreEraserSprite();
     } else if (key==="9" && this.resetKeyTimer) {
@@ -686,7 +757,10 @@ export class MusicMaker {
       this.audio.playEffect("error.wav",0.5);
       return;
     }
+    if (page[cell.index]===noteValue) return;
+    this.beginHistoryTransaction();
     page[cell.index]=noteValue;
+    this.commitHistoryTransaction();
     this.render();
   }
 
@@ -694,9 +768,10 @@ export class MusicMaker {
     if (this.state.playingMode) return;
     if (cell.index===this.lastErasedIndex) return;
     const page=this.getCurrentPage();
-    if (page[cell.index]!==0) page[cell.index]=0;
-    // Scratch briefly moves the cursor one unit upward for each new erase stamp.
-    this.state.eraserPressUntil=performance.now()+ERASER_PRESS_DURATION;
+    if (page[cell.index]!==0) {
+      this.beginHistoryTransaction();
+      page[cell.index]=0;
+    }
     this.audio.playEffect("eraser/erase.wav",0.3);
     this.lastErasedIndex=cell.index;
     this.render();
@@ -716,6 +791,7 @@ export class MusicMaker {
     this.state.mouseErasing=false;
     this.state.eraserHasEnteredGrid=false;
     this.state.erasing=this.state.keyboardErasing;
+    this.commitHistoryTransaction();
     this.lastErasedIndex=-1;
     if (!this.state.keyboardErasing) this.restoreEraserSprite();
   }
@@ -740,7 +816,9 @@ export class MusicMaker {
   }
 
   toggleLoop() {
+    this.beginHistoryTransaction();
     this.state.loop=!this.state.loop;
+    this.commitHistoryTransaction();
     this.audio.playEffect("switch.wav",0.3);
     this.render();
   }
@@ -772,24 +850,30 @@ export class MusicMaker {
 
   addPage() {
     if (this.state.playingMode || this.state.erasing || this.state.pages.length>=99) return;
+    this.beginHistoryTransaction();
     this.state.pages.push(createEmptyPage());
+    this.commitHistoryTransaction();
     this.render();
   }
 
   removePage() {
     if (this.state.playingMode || this.state.erasing || this.state.pages.length<=1) return;
+    this.beginHistoryTransaction();
     this.state.pages.splice(this.state.currentPageIndex,1);
     this.state.currentPageIndex=Math.min(this.state.currentPageIndex,this.state.pages.length-1);
+    this.commitHistoryTransaction();
     this.render();
   }
 
   resetSong() {
+    this.beginHistoryTransaction();
     this.state.pages=[createEmptyPage()];
     this.state.currentPageIndex=0;
     this.state.name="Untitled";
     this.state.bpm=150;
     this.lastPreviewRow=null;
     this.lastErasedIndex=-1;
+    this.commitHistoryTransaction();
     this.render();
   }
 
@@ -813,7 +897,6 @@ export class MusicMaker {
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
-    this.state.eraserPressUntil=0;
     this.state.erasing=false;
     this.restoreEraserSprite();
     if (mode==="song") this.state.currentPageIndex=0;
@@ -936,7 +1019,9 @@ export class MusicMaker {
       this.setSpriteMessage("tmp","Error: Tempo out of range.",4000);
       return;
     }
+    this.beginHistoryTransaction();
     this.state.bpm=value;
+    this.commitHistoryTransaction();
     this.render();
   }
 
@@ -973,14 +1058,19 @@ export class MusicMaker {
 
   applySong(songData) {
     const song=normalizeSong(songData);
+    this.beginHistoryTransaction();
     this.stopPlayback();
     this.state.pages=song.pages.map(page=>[...page]);
     this.state.currentPageIndex=0;
     this.state.name=song.name;
     this.state.bpm=song.bpm;
     this.state.loop=song.loop;
+    this.state.mouseErasing=false;
+    this.state.keyboardErasing=false;
+    this.state.eraserHasEnteredGrid=false;
     this.state.erasing=false;
     this.lastPreviewRow=null;
+    this.commitHistoryTransaction();
     this.render();
     return song;
   }
@@ -1059,7 +1149,6 @@ export class MusicMaker {
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
-    this.state.eraserPressUntil=0;
     this.state.erasing=false;
     this.restoreEraserSprite();
     this.state.helpOpen=true;
