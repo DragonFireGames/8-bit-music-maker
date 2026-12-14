@@ -29,7 +29,7 @@ The page above is abbreviated for readability. Every actual page must contain ex
 | `bpm` | integer | From 100 through 400, inclusive. |
 | `loop` | boolean | `true` enables looping; `false` disables it. |
 | `pages` | array of arrays | One to 99 pages. |
-| Each page | array of integers | Exactly 768 values, each from 0 through 15. |
+| Each page | array of integers | Exactly 768 values, each from 0 through 16. |
 
 ## Note values
 
@@ -47,6 +47,7 @@ Each non-zero note value selects one or more of five audio components. The five 
 | 9–11 | 12.5%, 25%, or 50% plus noise |
 | 12–14 | 12.5%, 25%, or 50% plus triangle and noise |
 | 15 | Triangle plus noise |
+| 16 | Blank (transparent note costume) |
 
 Noise notes are only playable in the lower 16 rows, matching the original editor's restrictions.
 
