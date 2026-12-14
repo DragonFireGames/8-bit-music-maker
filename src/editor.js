@@ -10,6 +10,7 @@ const GRID_ROWS = 24;
 const NOTE_LAYER = 28;
 const PLAYHEAD_START_X = -40;
 const QUARTER_BEAT = 0.25;
+const ERASER_PRESS_DURATION = 35;
 const TOOLTIP_TEXT = {
   "12.5%":"Hotkey: 1",
   "25%":"Hotkey: 2",
@@ -50,6 +51,7 @@ export class MusicMaker {
       helpOpen:false,
       helpPage:0,
       erasing:false,
+      eraserPressUntil:0,
       mouseErasing:false,
       keyboardErasing:false,
       eraserHasEnteredGrid:false,
@@ -261,9 +263,11 @@ export class MusicMaker {
       } else if (state.erasing && (state.mouseErasing || state.keyboardErasing)) {
         const cell = this.getGridCell();
         if (state.pointerDown && cell) {
-          // Scratch snaps the cursor to the cell while the mouse is pressed.
+          // Scratch snaps to the cell, stamps one unit upward, then returns.
           eraser.x = cell.x;
-          eraser.y = cell.y-1;
+          const snappedY=cell.y-1;
+          const pressOffset=performance.now()<state.eraserPressUntil?1:0;
+          eraser.y=snappedY+pressOffset;
         } else {
           eraser.x = this.mouseX;
           eraser.y = this.mouseY;
@@ -581,6 +585,7 @@ export class MusicMaker {
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
+    this.state.eraserPressUntil=0;
     this.state.erasing=false;
     this.mouseX=-10000;
     this.mouseY=-10000;
@@ -690,8 +695,8 @@ export class MusicMaker {
     if (cell.index===this.lastErasedIndex) return;
     const page=this.getCurrentPage();
     if (page[cell.index]!==0) page[cell.index]=0;
-    // Scratch plays the erase sound once whenever the cursor enters a new cell,
-    // including cells that were already empty.
+    // Scratch briefly moves the cursor one unit upward for each new erase stamp.
+    this.state.eraserPressUntil=performance.now()+ERASER_PRESS_DURATION;
     this.audio.playEffect("eraser/erase.wav",0.3);
     this.lastErasedIndex=cell.index;
     this.render();
@@ -808,6 +813,7 @@ export class MusicMaker {
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
+    this.state.eraserPressUntil=0;
     this.state.erasing=false;
     this.restoreEraserSprite();
     if (mode==="song") this.state.currentPageIndex=0;
@@ -1053,6 +1059,7 @@ export class MusicMaker {
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
+    this.state.eraserPressUntil=0;
     this.state.erasing=false;
     this.restoreEraserSprite();
     this.state.helpOpen=true;
