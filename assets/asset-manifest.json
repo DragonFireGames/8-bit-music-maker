@@ -10,6 +10,7 @@
     "archivePath": "assets/original-project.sb3",
     "archiveBytes": 990905,
     "projectPath": "assets/scratch-project/project.json",
+    "mediaDirectory": "media",
     "fileCount": 270,
     "mediaCount": 269,
     "targetCount": 40,
@@ -1606,7 +1607,6 @@
         "bytes": 560,
         "sha256": "fb8c18242813d8763cccf5f6077daf44b672d0088f5d3688cca29d621b4959cc"
       }
-    ],
-    "mediaDirectory": "media"
+    ]
   }
 }
