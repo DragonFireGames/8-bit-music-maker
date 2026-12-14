@@ -56,6 +56,7 @@ export class MusicMaker {
       erasing:false,
       mouseErasing:false,
       keyboardErasing:false,
+      eraserActivationPending:false,
       eraserHasEnteredGrid:false,
       mouseDown:false,
       pointerDown:false,
@@ -196,6 +197,7 @@ export class MusicMaker {
     this.state.loop=snapshot.loop;
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
+    this.state.eraserActivationPending=false;
     this.state.eraserHasEnteredGrid=false;
     this.state.mouseDown=false;
     this.state.pointerDown=false;
@@ -617,9 +619,6 @@ export class MusicMaker {
     this.state.pointerDown=true;
 
     const cell=this.getGridCell();
-    if (this.state.mouseErasing && this.state.eraserHasEnteredGrid && !cell) {
-      this.deactivateMouseEraser();
-    }
     const hit=this.hitTest(point);
 
     if (this.state.helpOpen) {
@@ -632,24 +631,29 @@ export class MusicMaker {
       return;
     }
 
+    if (this.state.erasing) {
+      if (!this.state.eraserActivationPending) {
+        if (cell) {
+          this.state.eraserHasEnteredGrid=true;
+          this.eraseCell(cell);
+        } else {
+          this.deactivateEraser();
+        }
+      }
+      this.render();
+      return;
+    }
+
     if (hit?.name==="eraser" && !this.state.playingMode) {
+      this.commitHistoryTransaction();
       this.state.mouseErasing=true;
+      this.state.keyboardErasing=false;
+      this.state.eraserActivationPending=true;
       this.state.eraserHasEnteredGrid=false;
       this.state.erasing=true;
       this.lastErasedIndex=-1;
       this.render();
       return;
-    }
-
-    if (cell && this.state.erasing && !this.state.playingMode) {
-      if (this.state.mouseErasing || this.state.keyboardErasing) this.state.eraserHasEnteredGrid=true;
-      this.eraseCell(cell);
-      this.render();
-      return;
-    }
-
-    if (this.state.mouseErasing && hit && hit.name!=="eraser") {
-      this.deactivateMouseEraser();
     }
 
     if (hit && hit.layer>NOTE_LAYER) {
@@ -659,8 +663,7 @@ export class MusicMaker {
     }
 
     if (cell) {
-      if (this.state.keyboardErasing) this.eraseCell(cell);
-      else this.placeNote(cell);
+      this.placeNote(cell);
       this.render();
       return;
     }
@@ -675,15 +678,13 @@ export class MusicMaker {
     this.updateHover(point);
     const cell=this.getGridCell();
 
-    if (this.state.mouseErasing && cell) this.state.eraserHasEnteredGrid=true;
-    if (this.state.mouseErasing && this.state.eraserHasEnteredGrid && !cell) {
-      this.deactivateMouseEraser();
-    }
-
-    if (this.state.keyboardErasing) {
-      this.eraseAtPointer();
-    } else if (this.state.mouseErasing && this.state.pointerDown && cell) {
-      this.eraseAtPointer();
+    if (this.state.erasing && !this.state.eraserActivationPending) {
+      if (cell) {
+        this.state.eraserHasEnteredGrid=true;
+        if (this.state.pointerDown) this.eraseAtPointer();
+      } else if (this.state.eraserHasEnteredGrid) {
+        this.deactivateEraser();
+      }
     } else if (!this.state.playingMode && !this.state.erasing && cell && cell.row!==this.lastPreviewRow) {
       this.audio.playPreview(this.state.waveform,cell.row);
       this.lastPreviewRow=cell.row;
@@ -697,7 +698,7 @@ export class MusicMaker {
     if (event) this.updateMouse(this.getStagePoint(event));
     this.state.mouseDown=false;
     this.state.pointerDown=false;
-    this.state.erasing=this.state.mouseErasing || this.state.keyboardErasing;
+    this.finishEraserActivation();
     this.commitHistoryTransaction();
     this.lastErasedIndex=-1;
     this.state.hoveredName=this.hitTest(event?this.getStagePoint(event):{x:-10000,y:-10000})?.name||null;
@@ -711,6 +712,7 @@ export class MusicMaker {
     this.state.pointerDown=false;
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
+    this.state.eraserActivationPending=false;
     this.state.eraserHasEnteredGrid=false;
     this.state.erasing=false;
     this.mouseX=-10000;
@@ -752,14 +754,18 @@ export class MusicMaker {
     if (key>="1" && key<="5") {
       if (!this.state.playingMode) this.setWaveform(Number(key));
     } else if (key==="e") {
-      if (!this.state.playingMode && !this.state.helpOpen) {
-        this.commitHistoryTransaction();
-        this.state.mouseErasing=false;
-        this.state.eraserHasEnteredGrid=false;
-        this.state.keyboardErasing=true;
-        this.state.erasing=true;
-        this.lastErasedIndex=-1;
-        this.eraseAtPointer();
+      if (!this.state.playingMode) {
+        if (this.state.erasing && !this.state.eraserActivationPending) {
+          this.deactivateEraser();
+        } else if (!this.state.erasing) {
+          this.commitHistoryTransaction();
+          this.state.mouseErasing=false;
+          this.state.keyboardErasing=true;
+          this.state.eraserActivationPending=true;
+          this.state.eraserHasEnteredGrid=false;
+          this.state.erasing=true;
+          this.lastErasedIndex=-1;
+        }
       }
     } else if (key==="l") {
       this.toggleLoop();
@@ -786,12 +792,8 @@ export class MusicMaker {
   onKeyUp(event) {
     const key=this.normalizeKey(event.key);
     this.state.keysDown.delete(key);
-    if (key==="e" && this.state.keyboardErasing) {
-      this.state.keyboardErasing=false;
-      this.state.erasing=this.state.mouseErasing;
-      this.commitHistoryTransaction();
-      this.lastErasedIndex=-1;
-      if (!this.state.mouseErasing) this.restoreEraserSprite();
+    if (key==="e") {
+      this.finishEraserActivation();
     } else if (key==="9" && this.resetKeyTimer) {
       window.clearTimeout(this.resetKeyTimer);
       this.resetKeyTimer=0;
@@ -854,18 +856,17 @@ export class MusicMaker {
     this.eraseCell(cell);
   }
 
-  deactivateMouseEraser() {
-    this.state.mouseErasing=false;
-    this.state.eraserHasEnteredGrid=false;
-    this.state.erasing=this.state.keyboardErasing;
-    this.commitHistoryTransaction();
-    this.lastErasedIndex=-1;
-    if (!this.state.keyboardErasing) this.restoreEraserSprite();
+  finishEraserActivation() {
+    if (!this.state.eraserActivationPending || this.state.mouseDown ||
+      this.state.keysDown.has("e")) return;
+    this.state.eraserActivationPending=false;
+    if (this.getGridCell()) this.state.eraserHasEnteredGrid=true;
   }
 
   deactivateEraser() {
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
+    this.state.eraserActivationPending=false;
     this.state.eraserHasEnteredGrid=false;
     this.state.erasing=false;
     this.commitHistoryTransaction();
@@ -975,6 +976,7 @@ export class MusicMaker {
     this.commitHistoryTransaction();
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
+    this.state.eraserActivationPending=false;
     this.state.eraserHasEnteredGrid=false;
     this.state.erasing=false;
     this.restoreEraserSprite();
@@ -1146,6 +1148,7 @@ export class MusicMaker {
     this.state.loop=song.loop;
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
+    this.state.eraserActivationPending=false;
     this.state.eraserHasEnteredGrid=false;
     this.state.erasing=false;
     this.lastPreviewRow=null;
@@ -1228,6 +1231,7 @@ export class MusicMaker {
     this.commitHistoryTransaction();
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
+    this.state.eraserActivationPending=false;
     this.state.eraserHasEnteredGrid=false;
     this.state.erasing=false;
     this.restoreEraserSprite();
