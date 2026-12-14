@@ -4,7 +4,7 @@ const STAGE_SCALE=2;
 const FRAME_MS=1000/60;
 const MAX_WAIT_SECONDS=3600;
 const MAX_REPEAT_COUNT=100000;
-const EXCLUDED_TARGETS=new Set(["get","import"]);
+const EXCLUDED_TARGETS=new Set(["get","import","turbo"]);
 const MENU_OPCODES=new Set([
   "looks_costume",
   "looks_backdrops",
@@ -123,6 +123,17 @@ export class ScratchRuntime {
         if(block.topLevel&&block.opcode==="event_whenflagclicked")this.startThread(target,id,"green-flag");
       }
     }
+
+    // The TurboWarp logo/flag animation only sets this editor-ready flag and
+    // hides the cover. Start in that post-intro state without the branded gate.
+    Promise.resolve().then(()=>{
+      const stage=this.targets.find(target=>target.isStage);
+      const pastIntro=Object.entries(stage?.data.variables||{}).find(([,entry])=>entry[0]==="past intro");
+      if(pastIntro)this.variables.set(pastIntro[0],1);
+      this.dispatchBroadcast("cturbo");
+      this.render();
+    });
+
     this.render();
     this.frameHandle=requestAnimationFrame(()=>this.animate());
   }
@@ -258,7 +269,10 @@ export class ScratchRuntime {
       promise:null
     };
     this.threads.add(thread);
-    thread.promise=this.runStack(thread,hat.next).catch(error=>{
+    // Queue every receiver before running any of them. Scratch broadcasts start
+    // their listeners concurrently; executing a blocking prompt while enumerating
+    // listeners would otherwise prevent later listeners from starting.
+    thread.promise=Promise.resolve().then(()=>this.runStack(thread,hat.next)).catch(error=>{
       if(error?.name!=="ScratchThreadStopped")this.reportError(error,target,hatId);
     }).finally(()=>this.threads.delete(thread));
     return thread;
@@ -413,7 +427,12 @@ export class ScratchRuntime {
       case "music_restForBeats":
         return this.waitSeconds(this.toNumber(this.getInput(thread,block,"BEATS"))*60/Math.max(1,this.tempo));
       case "sensing_askandwait":
-        this.answer=window.prompt(String(this.getInput(thread,block,"QUESTION")??""))??"";
+        try {
+          this.answer=window.prompt(String(this.getInput(thread,block,"QUESTION")??""))??"";
+        } catch(error) {
+          this.answer="";
+          this.reportError(error,target,block.id);
+        }
         return null;
       case "sensing_resettimer":
         this.timerStartedAt=performance.now();

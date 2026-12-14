@@ -18,7 +18,8 @@ The application renders the original 480 × 360 Scratch stage and its original c
 - Control flow, variables, lists, custom blocks, sensing, motion, sound, music timing, and the pen extension.
 - The original startup sequence, hover states, help overlays, waveform selection, note editing, page controls, sample songs, eraser, and playback are driven by the recovered Scratch scripts.
 - The original WAV sound bank is decoded before the scripts start, and dynamic sound-menu numbers use Scratch-style rounding for responsive note previews.
-- Costume numbers wrap around as in Scratch, restoring normal/hover/pressed states when the cursor enters or leaves controls.
-- The TurboWarp speed-mode instruction banner is hidden; its startup script still runs so the original intro transition and editor initialization are preserved.
+- Preset and tempo prompts use the original Scratch broadcasts; all broadcast listeners are scheduled before any listener can block on a prompt.
+- The TurboWarp logo/flag animation is skipped. The runtime initializes the editor-ready state directly and sends the original `cturbo` cleanup broadcast.
+- The TurboWarp-only `turbo` sprite, plus the original saving/importing sprites, is excluded from execution.
 
 Saving and importing are intentionally outside the current port.
