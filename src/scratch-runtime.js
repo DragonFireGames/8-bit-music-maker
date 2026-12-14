@@ -730,12 +730,18 @@ export class ScratchRuntime {
   }
 
   switchCostume(target,value) {
-    const costumeName=String(value??"");
-    let index=target.costumes.findIndex(costume=>costume.name===costumeName);
-    if(index<0&&target.costumes.length) {
-      const numeric=this.toNumber(value);
-      const rounded=Math.round(numeric);
+    let index=-1;
+    if(typeof value==="number"&&Number.isFinite(value)&&target.costumes.length) {
+      const rounded=Math.round(value);
       index=((rounded-1)%target.costumes.length+target.costumes.length)%target.costumes.length;
+    } else {
+      const costumeName=String(value??"");
+      index=target.costumes.findIndex(costume=>costume.name===costumeName);
+      if(index<0&&target.costumes.length) {
+        const numeric=this.toNumber(value);
+        const rounded=Math.round(numeric);
+        index=((rounded-1)%target.costumes.length+target.costumes.length)%target.costumes.length;
+      }
     }
     if(index>=0)target.costumeIndex=index;
   }
