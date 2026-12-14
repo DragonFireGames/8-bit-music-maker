@@ -1,0 +1,1002 @@
+import { BACKGROUND_FILE, SPRITE_DATA, STAGE_HEIGHT, STAGE_WIDTH } from "./assets.js";
+import { createEmptyPage, normalizeSong, noteValueFromFlags, NOTE_INFO } from "./song-format.js";
+
+const STAGE_SCALE = 2;
+const GRID_LEFT = -36;
+const GRID_TOP = 121;
+const GRID_CELL_SIZE = 8;
+const GRID_COLUMNS = 32;
+const GRID_ROWS = 24;
+const NOTE_LAYER = 28;
+const PLAYHEAD_START_X = -40;
+const QUARTER_BEAT = 0.25;
+const TOOLTIP_TEXT = {
+  "12.5%":"Hotkey: 1",
+  "25%":"Hotkey: 2",
+  "50%":"Hotkey: 3",
+  triangle:"Hotkey: 4",
+  noise:"Hotkey: 5",
+  eraser:"Eraser. Hotkey: E",
+  play:"Hotkey: Space",
+  fullplay:"Hotkey: Q",
+  lp:"Hotkey: L",
+  prev:"Hotkey: left arrow or A",
+  next:"Hotkey: right arrow or D"
+};
+
+export class MusicMaker {
+  constructor(canvas,context,imageAssets,audioEngine) {
+    this.canvas = canvas;
+    this.context = context;
+    this.imageAssets = imageAssets;
+    this.audio = audioEngine;
+    this.sprites = new Map(SPRITE_DATA.map(data => [data.name,{
+      ...data,
+      costumeIndex:data.currentCostume,
+      sayText:"",
+      sayUntil:0,
+      ghost:0,
+      suppressed:data.name === "turbo"
+    }]));
+    this.state = {
+      pages:[createEmptyPage()],
+      currentPageIndex:0,
+      bpm:150,
+      loop:false,
+      waveform:1,
+      playingMode:null,
+      playbackColumn:0,
+      helpOpen:false,
+      helpPage:0,
+      erasing:false,
+      mouseErasing:false,
+      keyboardErasing:false,
+      mouseDown:false,
+      pointerDown:false,
+      keysDown:new Set(),
+      hoveredName:null
+    };
+    this.mouseX = -10000;
+    this.mouseY = -10000;
+    this.lastPreviewRow = null;
+    this.lastErasedIndex = -1;
+    this.playbackToken = 0;
+    this.animationFrame = 0;
+    this.running = false;
+    this.resetKeyTimer = 0;
+    this.songFileInput = null;
+    this.imagePixelCache = new Map();
+    this.initializeSongFileInput();
+    this.updateVisuals();
+  }
+
+  initializeSongFileInput() {
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = ".json,application/json";
+    fileInput.hidden = true;
+    fileInput.setAttribute("aria-label","Import 8-Bit Music Maker JSON song");
+    fileInput.addEventListener("change",() => {
+      const file = fileInput.files?.[0];
+      fileInput.value = "";
+      if (file) this.importSongFile(file);
+    });
+    document.body.appendChild(fileInput);
+    this.songFileInput = fileInput;
+  }
+
+  getSprite(name) {
+    return this.sprites.get(name) || null;
+  }
+
+  getCurrentPage() {
+    return this.state.pages[this.state.currentPageIndex] || this.state.pages[0];
+  }
+
+  start() {
+    if (this.running) return;
+    this.running = true;
+    this.render();
+    this.animationFrame = requestAnimationFrame(() => this.animate());
+  }
+
+  stop() {
+    this.running = false;
+    if (this.animationFrame) cancelAnimationFrame(this.animationFrame);
+    this.animationFrame = 0;
+    this.stopPlayback();
+    this.audio.stopAll();
+    if (this.songFileInput?.parentNode) this.songFileInput.remove();
+  }
+
+  animate() {
+    if (!this.running) return;
+    this.render();
+    this.animationFrame = requestAnimationFrame(() => this.animate());
+  }
+
+  getStagePoint(event) {
+    const bounds = this.canvas.getBoundingClientRect();
+    return {
+      x:(event.clientX-bounds.left)*STAGE_WIDTH/bounds.width,
+      y:(event.clientY-bounds.top)*STAGE_HEIGHT/bounds.height
+    };
+  }
+
+  updateMouse(point) {
+    this.mouseX = point.x/STAGE_SCALE-240;
+    this.mouseY = 180-point.y/STAGE_SCALE;
+  }
+
+  getGridCell() {
+    if (!(this.mouseX > -39 && this.mouseX < 216 && this.mouseY > -69 && this.mouseY < 123)) {
+      return null;
+    }
+    const column = Math.floor((this.mouseX+40)/GRID_CELL_SIZE);
+    const row = 15-Math.floor((this.mouseY+4)/GRID_CELL_SIZE);
+    if (column < 0 || column >= GRID_COLUMNS || row < 0 || row >= GRID_ROWS) return null;
+    return {
+      row,
+      column,
+      index:row*GRID_COLUMNS+column,
+      x:GRID_LEFT+column*GRID_CELL_SIZE,
+      y:GRID_TOP-row*GRID_CELL_SIZE
+    };
+  }
+
+  getImagePixels(image) {
+    if (this.imagePixelCache.has(image)) return this.imagePixelCache.get(image);
+    const surface = document.createElement("canvas");
+    surface.width = image.width;
+    surface.height = image.height;
+    const surfaceContext = surface.getContext("2d",{willReadFrequently:true});
+    surfaceContext.drawImage(image,0,0);
+    const pixels = surfaceContext.getImageData(0,0,image.width,image.height);
+    this.imagePixelCache.set(image,pixels);
+    return pixels;
+  }
+
+  getTransform(sprite) {
+    return {
+      centerX:(sprite.x+240)*STAGE_SCALE,
+      centerY:(180-sprite.y)*STAGE_SCALE,
+      scale:sprite.size/100,
+      angle:(90-sprite.direction)*Math.PI/180
+    };
+  }
+
+  getLocalPixel(sprite,stageX,stageY) {
+    const costume = sprite.costumes[sprite.costumeIndex];
+    const image = costume ? this.imageAssets.get(costume.file) : null;
+    if (!image || !sprite.visible || sprite.suppressed) return null;
+    const transform = this.getTransform(sprite);
+    const deltaX = stageX-transform.centerX;
+    const deltaY = stageY-transform.centerY;
+    const cosine = Math.cos(transform.angle);
+    const sine = Math.sin(transform.angle);
+    const localX = (cosine*deltaX+sine*deltaY)/Math.max(0.0001,transform.scale)+costume.centerX;
+    const localY = (-sine*deltaX+cosine*deltaY)/Math.max(0.0001,transform.scale)+costume.centerY;
+    const pixelX = Math.floor(localX);
+    const pixelY = Math.floor(localY);
+    if (pixelX < 0 || pixelX >= image.width || pixelY < 0 || pixelY >= image.height) return null;
+    return {image,pixelX,pixelY};
+  }
+
+  isSpriteOpaqueAt(sprite,stageX,stageY) {
+    const point = this.getLocalPixel(sprite,stageX,stageY);
+    if (!point) return false;
+    const pixels = this.getImagePixels(point.image);
+    const offset = (point.pixelY*pixels.width+point.pixelX)*4;
+    return pixels.data[offset+3] > 16;
+  }
+
+  hitTest(point) {
+    const ordered = [...this.sprites.values()]
+      .filter(sprite => sprite.visible && !sprite.suppressed && sprite.name !== "note")
+      .sort((first,second) => second.layer-first.layer);
+    for (const sprite of ordered) {
+      if (this.isSpriteOpaqueAt(sprite,point.x,point.y)) return sprite;
+    }
+    return null;
+  }
+
+  setSpriteCostume(name,index) {
+    const sprite = this.getSprite(name);
+    if (!sprite || !sprite.costumes.length) return;
+    sprite.costumeIndex = Math.max(0,Math.min(sprite.costumes.length-1,index));
+  }
+
+  setSpriteMessage(name,message,durationMs = 0) {
+    const sprite = this.getSprite(name);
+    if (!sprite) return;
+    sprite.sayText = String(message??"");
+    sprite.sayUntil = durationMs > 0 ? performance.now()+durationMs : 0;
+  }
+
+  updateVisuals() {
+    const state = this.state;
+    const hover = state.hoveredName;
+    const simpleButtons = ["help","sample","first","last","prev","next","addpage","rmpage","tmp"];
+    for (const name of simpleButtons) {
+      this.setSpriteCostume(name,hover===name?0:1);
+    }
+
+    const waveformButtons = [
+      ["12.5%",1],
+      ["25%",2],
+      ["50%",3],
+      ["triangle",4],
+      ["noise",5]
+    ];
+    for (const [name,waveform] of waveformButtons) {
+      const selected = state.waveform===waveform;
+      this.setSpriteCostume(name,selected?2:hover===name?1:0);
+    }
+
+    const loopSprite = this.getSprite("lp");
+    if (loopSprite) {
+      loopSprite.costumeIndex = state.loop
+        ? (hover==="lp"?2:1)
+        : (hover==="lp"?0:3);
+    }
+
+    for (const name of ["play","fullplay"]) {
+      this.setSpriteCostume(name,state.playingMode
+        ? (hover===name?2:1)
+        : (hover===name?0:3));
+    }
+
+    const eraser = this.getSprite("eraser");
+    if (eraser) {
+      if (state.erasing && (state.mouseErasing || state.keyboardErasing)) {
+        eraser.x = this.mouseX;
+        eraser.y = this.mouseY;
+        const cell = this.getGridCell();
+        eraser.costumeIndex = cell && cell.row%2===0 ? 2 : 3;
+        eraser.layer = 40;
+      } else {
+        eraser.x = -207;
+        eraser.y = -116;
+        eraser.layer = 36;
+        eraser.costumeIndex = hover==="eraser"?1:0;
+      }
+    }
+
+    const help2 = this.getSprite("help2");
+    if (help2) {
+      if (hover==="fullplay") help2.costumeIndex=0;
+      else if (hover==="play") help2.costumeIndex=1;
+      else if (hover==="lp") help2.costumeIndex=2;
+      else if (state.playingMode) help2.costumeIndex=3;
+      else help2.costumeIndex=4;
+    }
+
+    const help3 = this.getSprite("help3");
+    const next2 = this.getSprite("next2");
+    if (help3) {
+      help3.visible = state.helpOpen;
+      help3.costumeIndex = state.helpPage;
+    }
+    if (next2) next2.visible = state.helpOpen;
+
+    const playhead = this.getSprite("playhead");
+    if (playhead) {
+      playhead.visible = Boolean(state.playingMode);
+      playhead.x = PLAYHEAD_START_X+state.playbackColumn*8;
+      playhead.y = 29;
+      playhead.costumeIndex = 0;
+    }
+
+    const currentPage = state.currentPageIndex+1;
+    const pageCount = state.pages.length;
+    this.setDigitSprite("0",Math.floor(currentPage/10),currentPage>=10);
+    this.setDigitSprite("1",currentPage%10,true);
+    this.setDigitSprite("2",Math.floor(pageCount/10),pageCount>=10);
+    this.setDigitSprite("3",pageCount%10,true);
+
+    const tempoDigits = String(state.bpm).padStart(3,"0").slice(-3);
+    this.setDigitSprite("tmp l3",Number(tempoDigits[0]),true);
+    this.setDigitSprite("tmp l2",Number(tempoDigits[1]),true);
+    this.setDigitSprite("tmp l1",Number(tempoDigits[2]),true);
+
+    for (const [name,message] of Object.entries(TOOLTIP_TEXT)) {
+      this.setSpriteMessage(name,!state.playingMode&&hover===name?message:"");
+    }
+  }
+
+  setDigitSprite(name,digit,visible) {
+    const sprite = this.getSprite(name);
+    if (!sprite) return;
+    sprite.costumeIndex = Math.max(0,Math.min(9,Number(digit)||0));
+    sprite.visible = Boolean(visible);
+  }
+
+  drawSpriteState(sprite,costumeIndex,x,y,size,direction,ghost = 0) {
+    const costume = sprite.costumes[costumeIndex];
+    const image = costume ? this.imageAssets.get(costume.file) : null;
+    if (!image || !costume) return;
+
+    const centerX = (x+240)*STAGE_SCALE;
+    const centerY = (180-y)*STAGE_SCALE;
+    const angle = (90-direction)*Math.PI/180;
+    const context = this.context;
+    context.save();
+    context.translate(centerX,centerY);
+    context.rotate(angle);
+    context.scale(size/100,size/100);
+    context.globalAlpha *= 1-Math.max(0,Math.min(100,ghost))/100;
+    context.drawImage(image,-costume.centerX,-costume.centerY);
+    context.restore();
+  }
+
+  drawSprite(sprite) {
+    if (!sprite.visible || sprite.suppressed || sprite.name==="note") return;
+    this.drawSpriteState(sprite,sprite.costumeIndex,sprite.x,sprite.y,sprite.size,sprite.direction,sprite.ghost);
+  }
+
+  drawSpeechBubble(sprite) {
+    if (!sprite.visible || !sprite.sayText) return;
+    if (sprite.sayUntil && performance.now()>sprite.sayUntil) {
+      sprite.sayText = "";
+      sprite.sayUntil = 0;
+      return;
+    }
+    const costume = sprite.costumes[sprite.costumeIndex];
+    const image = costume ? this.imageAssets.get(costume.file) : null;
+    if (!image || !costume) return;
+
+    const transform = this.getTransform(sprite);
+    const corners = [
+      [-costume.centerX,-costume.centerY],
+      [image.width-costume.centerX,-costume.centerY],
+      [-costume.centerX,image.height-costume.centerY],
+      [image.width-costume.centerX,image.height-costume.centerY]
+    ].map(([x,y]) => {
+      const scaledX=x*transform.scale,scaledY=y*transform.scale;
+      return {
+        x:transform.centerX+scaledX*Math.cos(transform.angle)-scaledY*Math.sin(transform.angle),
+        y:transform.centerY+scaledX*Math.sin(transform.angle)+scaledY*Math.cos(transform.angle)
+      };
+    });
+    const leftBound=Math.min(...corners.map(point=>point.x));
+    const rightBound=Math.max(...corners.map(point=>point.x));
+    const topBound=Math.min(...corners.map(point=>point.y));
+
+    const words = String(sprite.sayText).split(" ");
+    const lines = [];
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? line+" "+word : word;
+      if (candidate.length>28 && line) {
+        lines.push(line);
+        line=word;
+      } else line=candidate;
+    }
+    if (line) lines.push(line);
+
+    const context=this.context;
+    const lineHeight=22;
+    context.font="16px Arial, sans-serif";
+    const width=Math.min(360,Math.max(70,...lines.map(value=>context.measureText(value).width))+24);
+    const height=lines.length*lineHeight+20;
+    const left=Math.max(4,Math.min(STAGE_WIDTH-width-4,(leftBound+rightBound-width)/2));
+    const top=Math.max(4,topBound-height-10);
+
+    context.save();
+    context.fillStyle="#ffffff";
+    context.strokeStyle="#444444";
+    context.lineWidth=2;
+    context.beginPath();
+    context.roundRect(left,top,width,height,12);
+    context.fill();
+    context.stroke();
+    context.fillStyle="#222222";
+    context.font="16px Arial, sans-serif";
+    context.textAlign="center";
+    context.textBaseline="middle";
+    lines.forEach((value,index)=>context.fillText(value,left+width/2,top+12+index*lineHeight+lineHeight/2));
+    context.restore();
+  }
+
+  drawNotes() {
+    const noteSprite = this.getSprite("note");
+    const page = this.getCurrentPage();
+    if (!noteSprite || !page) return;
+    for (let index=0;index<page.length;index+=1) {
+      const value=page[index];
+      if (!value) continue;
+      const row=Math.floor(index/GRID_COLUMNS);
+      const column=index%GRID_COLUMNS;
+      this.drawSpriteState(
+        noteSprite,
+        value-1,
+        GRID_LEFT+column*GRID_CELL_SIZE,
+        GRID_TOP-row*GRID_CELL_SIZE,
+        100,
+        90,
+        0
+      );
+    }
+  }
+
+  drawNoteCursor() {
+    if (this.state.playingMode || this.state.erasing) return;
+    const cell=this.getGridCell();
+    const noteSprite=this.getSprite("note");
+    if (!cell || !noteSprite) return;
+    this.drawSpriteState(noteSprite,this.state.waveform-1,cell.x,cell.y,100,90,50);
+  }
+
+  render() {
+    this.updateVisuals();
+    const context=this.context;
+    const background=this.imageAssets.get(BACKGROUND_FILE);
+    context.save();
+    context.setTransform(1,0,0,1,0,0);
+    context.globalAlpha=1;
+    context.clearRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
+    context.fillStyle="#ffffff";
+    context.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
+    if (background) context.drawImage(background,0,0,STAGE_WIDTH,STAGE_HEIGHT);
+    this.drawNotes();
+
+    const ordered=[...this.sprites.values()]
+      .filter(sprite=>sprite.name!=="note"&&!sprite.suppressed)
+      .sort((first,second)=>first.layer-second.layer);
+    let cursorDrawn=false;
+    for (const sprite of ordered) {
+      if (!cursorDrawn && sprite.layer>NOTE_LAYER) {
+        this.drawNoteCursor();
+        cursorDrawn=true;
+      }
+      this.drawSprite(sprite);
+    }
+    if (!cursorDrawn) this.drawNoteCursor();
+    for (const sprite of ordered) this.drawSpeechBubble(sprite);
+    context.restore();
+  }
+
+  updateHover(point) {
+    const hit=this.hitTest(point);
+    this.state.hoveredName=hit?.name||null;
+  }
+
+  onPointerDown(event) {
+    if (event.button!==undefined && event.button!==0) return;
+    this.audio.startFromGesture();
+    const point=this.getStagePoint(event);
+    this.updateMouse(point);
+    this.state.mouseDown=true;
+    this.state.pointerDown=true;
+    const hit=this.hitTest(point);
+
+    if (this.state.helpOpen) {
+      if (hit?.name==="next2" || hit?.name==="help3") this.advanceHelp();
+      this.render();
+      return;
+    }
+
+    if (hit?.name==="eraser") {
+      if (!this.state.playingMode) {
+        this.state.mouseErasing=true;
+        this.state.erasing=true;
+        this.lastErasedIndex=-1;
+        this.eraseAtPointer();
+      }
+      this.render();
+      return;
+    }
+
+    if (hit && hit.layer>NOTE_LAYER) {
+      this.handleSpriteClick(hit.name);
+      this.render();
+      return;
+    }
+
+    const cell=this.getGridCell();
+    if (cell) {
+      if (this.state.keyboardErasing || this.state.erasing) this.eraseCell(cell);
+      else this.placeNote(cell);
+      this.render();
+      return;
+    }
+
+    if (hit) this.handleSpriteClick(hit.name);
+    this.render();
+  }
+
+  onPointerMove(event) {
+    const point=this.getStagePoint(event);
+    this.updateMouse(point);
+    this.updateHover(point);
+    if (this.state.mouseErasing || this.state.keyboardErasing) {
+      this.eraseAtPointer();
+    } else {
+      const cell=this.getGridCell();
+      if (!this.state.playingMode && !this.state.erasing && cell && cell.row!==this.lastPreviewRow) {
+        this.audio.playPreview(this.state.waveform,cell.row);
+        this.lastPreviewRow=cell.row;
+      } else if (!cell) {
+        this.lastPreviewRow=null;
+      }
+    }
+    this.render();
+  }
+
+  onPointerUp(event) {
+    if (event) this.updateMouse(this.getStagePoint(event));
+    this.state.mouseDown=false;
+    this.state.pointerDown=false;
+    this.state.mouseErasing=false;
+    this.state.erasing=this.state.keyboardErasing;
+    this.lastErasedIndex=-1;
+    this.state.hoveredName=this.hitTest(event?this.getStagePoint(event):{x:-10000,y:-10000})?.name||null;
+    this.render();
+  }
+
+  onWindowBlur() {
+    this.state.keysDown.clear();
+    this.state.mouseDown=false;
+    this.state.pointerDown=false;
+    this.state.mouseErasing=false;
+    this.state.keyboardErasing=false;
+    this.state.erasing=false;
+    this.mouseX=-10000;
+    this.mouseY=-10000;
+    this.lastErasedIndex=-1;
+    this.lastPreviewRow=null;
+    this.state.hoveredName=null;
+    if (this.resetKeyTimer) window.clearTimeout(this.resetKeyTimer);
+    this.resetKeyTimer=0;
+    this.restoreEraserSprite();
+    this.render();
+  }
+
+  normalizeKey(key) {
+    const value=String(key??"").toLowerCase();
+    if (value===" " || value==="spacebar") return "space";
+    if (value==="arrowleft") return "left arrow";
+    if (value==="arrowright") return "right arrow";
+    if (value==="arrowup") return "up arrow";
+    if (value==="arrowdown") return "down arrow";
+    return value;
+  }
+
+  onKeyDown(event) {
+    const key=this.normalizeKey(event.key);
+    if (key==="space") event.preventDefault();
+    if (this.state.keysDown.has(key) || event.repeat) return;
+    this.state.keysDown.add(key);
+    this.audio.startFromGesture();
+
+    if (this.state.helpOpen && key==="escape") {
+      this.closeHelp();
+      return;
+    }
+    if (key>="1" && key<="5") {
+      if (!this.state.playingMode) this.setWaveform(Number(key));
+    } else if (key==="e") {
+      if (!this.state.playingMode) {
+        this.state.keyboardErasing=true;
+        this.state.erasing=true;
+        this.eraseAtPointer();
+      }
+    } else if (key==="l") {
+      this.toggleLoop();
+    } else if (key==="space") {
+      this.togglePlayback("page");
+    } else if (key==="q") {
+      this.togglePlayback("song");
+    } else if (key==="left arrow" || key==="a") {
+      this.goToPreviousPage();
+    } else if (key==="right arrow" || key==="d") {
+      this.goToNextPage();
+    } else if (key==="9") {
+      this.resetKeyTimer=window.setTimeout(()=>{
+        if (this.state.keysDown.has("9") && !this.state.playingMode) this.resetSong();
+        this.resetKeyTimer=0;
+      },1900);
+    }
+
+    this.render();
+  }
+
+  onKeyUp(event) {
+    const key=this.normalizeKey(event.key);
+    this.state.keysDown.delete(key);
+    if (key==="e") {
+      this.state.keyboardErasing=false;
+      this.state.erasing=this.state.mouseErasing;
+      this.lastErasedIndex=-1;
+      this.restoreEraserSprite();
+    } else if (key==="9" && this.resetKeyTimer) {
+      window.clearTimeout(this.resetKeyTimer);
+      this.resetKeyTimer=0;
+    }
+    this.render();
+  }
+
+  composeNote(existingValue,waveform,row) {
+    const existingFlags=(NOTE_INFO[existingValue]||NOTE_INFO[0]).split("").map(value=>value==="1");
+    const flags=[false,false,false,existingFlags[3],existingFlags[4]];
+
+    if (waveform>=1 && waveform<=3) {
+      flags[waveform-1]=true;
+    } else if (waveform===4) {
+      flags[3]=true;
+    } else if (waveform===5) {
+      if (row<8) return null;
+      flags[4]=true;
+    }
+
+    return noteValueFromFlags(flags);
+  }
+
+  placeNote(cell) {
+    if (this.state.playingMode || this.state.erasing) return;
+    const page=this.getCurrentPage();
+    const noteValue=this.composeNote(page[cell.index],this.state.waveform,cell.row);
+    if (noteValue===null || noteValue<0) {
+      this.audio.playEffect("error.wav",0.5);
+      this.setSpriteMessage("note","Noise notes are only available in the lower rows.",2500);
+      return;
+    }
+    page[cell.index]=noteValue;
+    this.render();
+  }
+
+  eraseCell(cell) {
+    if (this.state.playingMode) return;
+    if (cell.index===this.lastErasedIndex) return;
+    const page=this.getCurrentPage();
+    if (page[cell.index]!==0) {
+      page[cell.index]=0;
+      this.audio.playEffect("eraser/erase.wav",0.3);
+    }
+    this.lastErasedIndex=cell.index;
+    this.render();
+  }
+
+  eraseAtPointer() {
+    if (!this.state.erasing || this.state.playingMode) return;
+    const cell=this.getGridCell();
+    if (!cell) {
+      this.lastErasedIndex=-1;
+      return;
+    }
+    this.eraseCell(cell);
+  }
+
+  restoreEraserSprite() {
+    const eraser=this.getSprite("eraser");
+    if (!eraser) return;
+    eraser.x=-207;
+    eraser.y=-116;
+    eraser.layer=36;
+    eraser.costumeIndex=0;
+  }
+
+  setWaveform(waveform) {
+    if (this.state.playingMode || waveform<1 || waveform>5) return;
+    this.state.waveform=waveform;
+    if (!this.state.erasing) this.audio.playSelection(waveform);
+    this.lastPreviewRow=null;
+    this.render();
+  }
+
+  toggleLoop() {
+    this.state.loop=!this.state.loop;
+    this.audio.playEffect("switch.wav",0.3);
+    this.render();
+  }
+
+  setPage(index) {
+    if (!Number.isInteger(index) || index<0 || index>=this.state.pages.length) return;
+    this.state.currentPageIndex=index;
+    this.lastPreviewRow=null;
+    this.render();
+  }
+
+  goToPreviousPage() {
+    const lastIndex=this.state.pages.length-1;
+    this.setPage(this.state.currentPageIndex===0?lastIndex:this.state.currentPageIndex-1);
+  }
+
+  goToNextPage() {
+    const lastIndex=this.state.pages.length-1;
+    this.setPage(this.state.currentPageIndex===lastIndex?0:this.state.currentPageIndex+1);
+  }
+
+  goToFirstPage() {
+    this.setPage(0);
+  }
+
+  goToLastPage() {
+    this.setPage(this.state.pages.length-1);
+  }
+
+  addPage() {
+    if (this.state.playingMode || this.state.erasing || this.state.pages.length>=99) return;
+    this.state.pages.push(createEmptyPage());
+    this.render();
+  }
+
+  removePage() {
+    if (this.state.playingMode || this.state.erasing || this.state.pages.length<=1) return;
+    this.state.pages.splice(this.state.currentPageIndex,1);
+    this.state.currentPageIndex=Math.min(this.state.currentPageIndex,this.state.pages.length-1);
+    this.render();
+  }
+
+  resetSong() {
+    this.stopPlayback();
+    this.state.pages=[createEmptyPage()];
+    this.state.currentPageIndex=0;
+    this.state.bpm=150;
+    this.lastPreviewRow=null;
+    this.lastErasedIndex=-1;
+    this.render();
+  }
+
+  togglePlayback(mode) {
+    if (this.state.playingMode) {
+      this.stopPlayback();
+      return;
+    }
+    this.startPlayback(mode);
+  }
+
+  startPlayback(mode) {
+    if (this.state.playingMode || !this.state.pages.length) return;
+    this.audio.startFromGesture();
+    if (mode==="song") this.state.currentPageIndex=0;
+    this.state.playingMode=mode;
+    this.state.playbackColumn=0;
+    const token=++this.playbackToken;
+    this.updateVisuals();
+    this.render();
+    this.runPlayback(token);
+  }
+
+  async runPlayback(token) {
+    while (token===this.playbackToken && this.state.playingMode) {
+      for (let column=0;column<GRID_COLUMNS;column+=1) {
+        if (token!==this.playbackToken || !this.state.playingMode) return;
+        const page=this.getCurrentPage();
+        this.state.playbackColumn=column;
+        const playhead=this.getSprite("playhead");
+        if (playhead) playhead.x=PLAYHEAD_START_X+column*8;
+        this.audio.playColumn(page,column);
+        this.render();
+        const beatDuration=60000/this.state.bpm;
+        await new Promise(resolve=>window.setTimeout(resolve,beatDuration*QUARTER_BEAT));
+      }
+
+      if (token!==this.playbackToken || !this.state.playingMode) return;
+
+      if (this.state.playingMode==="song") {
+        if (this.state.currentPageIndex<this.state.pages.length-1) {
+          this.state.currentPageIndex+=1;
+          this.state.playbackColumn=0;
+          this.render();
+          continue;
+        }
+        if (this.state.loop) {
+          this.state.currentPageIndex=0;
+          this.state.playbackColumn=0;
+          this.render();
+          continue;
+        }
+      } else if (this.state.loop) {
+        this.state.playbackColumn=0;
+        this.render();
+        continue;
+      }
+      this.finishPlayback(token);
+      return;
+    }
+  }
+
+  finishPlayback(token) {
+    if (token!==this.playbackToken) return;
+    this.state.playingMode=null;
+    this.state.playbackColumn=0;
+    this.playbackToken+=1;
+    this.render();
+  }
+
+  stopPlayback() {
+    if (!this.state.playingMode) return;
+    this.state.playingMode=null;
+    this.state.playbackColumn=0;
+    this.playbackToken+=1;
+    this.render();
+  }
+
+  handleSpriteClick(name) {
+    if (this.state.helpOpen) {
+      if (name==="next2" || name==="help3") this.advanceHelp();
+      return;
+    }
+
+    switch (name) {
+      case "12.5%": this.setWaveform(1); break;
+      case "25%": this.setWaveform(2); break;
+      case "50%": this.setWaveform(3); break;
+      case "triangle": this.setWaveform(4); break;
+      case "noise": this.setWaveform(5); break;
+      case "lp": this.toggleLoop(); break;
+      case "play": this.togglePlayback("page"); break;
+      case "fullplay": this.togglePlayback("song"); break;
+      case "first": this.goToFirstPage(); break;
+      case "last": this.goToLastPage(); break;
+      case "prev": this.goToPreviousPage(); break;
+      case "next": this.goToNextPage(); break;
+      case "addpage": this.addPage(); break;
+      case "rmpage": this.removePage(); break;
+      case "tmp": this.promptTempo(); break;
+      case "sample": this.promptSampleSong(); break;
+      case "get": this.exportSong(); break;
+      case "import": this.openSongImport(); break;
+      case "help": this.openHelp(); break;
+      case "next2": this.advanceHelp(); break;
+      case "red x": this.closeHelp(); break;
+      default: break;
+    }
+  }
+
+  promptTempo() {
+    if (this.state.playingMode || this.state.erasing) return;
+    const answer=window.prompt("Enter desired BPM: (between 100-400, leave blank to cancel)");
+    if (answer===null || answer.trim()==="") return;
+    const value=Number(answer.trim());
+    if (!Number.isFinite(value)) {
+      this.audio.playEffect("error.wav",0.5);
+      this.setSpriteMessage("tmp","Error: that's not a number.",4000);
+      return;
+    }
+    if (!Number.isInteger(value)) {
+      this.audio.playEffect("error.wav",0.5);
+      this.setSpriteMessage("tmp","Error: that's not a number.",4000);
+      return;
+    }
+    if (value<100 || value>400) {
+      this.audio.playEffect("error.wav",0.5);
+      this.setSpriteMessage("tmp","Error: Tempo out of range.",4000);
+      return;
+    }
+    this.state.bpm=value;
+    this.render();
+  }
+
+  promptSampleSong() {
+    if (this.state.playingMode || this.state.erasing) return;
+    const answer=window.prompt("Load which sample song? (Enter a number from 1-4, leave blank to cancel)");
+    if (answer===null || answer.trim()==="") return;
+    const normalized=answer.trim().toLowerCase();
+    if (normalized==="sans") {
+      this.loadSampleSong("sans");
+      return;
+    }
+    const sampleNumber=Number(normalized);
+    if (!Number.isInteger(sampleNumber) || sampleNumber<1 || sampleNumber>4) {
+      this.audio.playEffect("error.wav",0.5);
+      this.setSpriteMessage("sample","Error: That's not a valid song!",3000);
+      return;
+    }
+    this.loadSampleSong(sampleNumber);
+  }
+
+  async loadSampleSong(sample) {
+    const fileName=sample==="sans"?"sans.json":`sample-${String(sample).padStart(2,"0")}.json`;
+    try {
+      const response=await fetch(`./samples/${fileName}`);
+      if (!response.ok) throw new Error(`Could not load ${fileName} (HTTP ${response.status}).`);
+      const song=normalizeSong(await response.json(),sample==="sans"?"Sans":`Sample ${sample}`);
+      this.applySong(song);
+      this.setSpriteMessage("sample",`Loaded ${song.name}.`,3000);
+    } catch (error) {
+      this.reportError(error,"sample");
+    }
+  }
+
+  applySong(songData) {
+    const song=normalizeSong(songData);
+    this.stopPlayback();
+    this.state.pages=song.pages.map(page=>[...page]);
+    this.state.currentPageIndex=0;
+    this.state.bpm=song.bpm;
+    this.state.loop=song.loop;
+    this.state.erasing=false;
+    this.lastPreviewRow=null;
+    this.render();
+    return song;
+  }
+
+  exportSong() {
+    if (this.state.playingMode || this.state.erasing) return;
+    try {
+      const song=normalizeSong({
+        format:"8-bit-music-maker",
+        version:1,
+        name:"Untitled",
+        bpm:this.state.bpm,
+        loop:this.state.loop,
+        pages:this.state.pages
+      });
+      const blob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
+      const downloadUrl=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=downloadUrl;
+      link.download="untitled.json";
+      link.hidden=true;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
+      this.audio.playEffect("pop.wav",0.5);
+      this.setSpriteMessage("get","Song exported as JSON.",3000);
+    } catch (error) {
+      this.reportError(error,"get");
+    }
+  }
+
+  openSongImport() {
+    if (this.state.playingMode || this.state.erasing) return;
+    if (!this.songFileInput) {
+      this.setSpriteMessage("import","The JSON file picker is unavailable.",5000);
+      return;
+    }
+    this.songFileInput.value="";
+    this.songFileInput.click();
+  }
+
+  async importSongFile(file) {
+    try {
+      const text=await file.text();
+      let parsed;
+      try {
+        parsed=JSON.parse(text);
+      } catch (error) {
+        throw new Error(`The selected file is not valid JSON: ${error.message}`);
+      }
+      const fallbackName=file.name.replace(/\.json$/i,"").replace(/[-_]+/g," ");
+      const song=normalizeSong(parsed,fallbackName);
+      this.applySong(song);
+      this.audio.playEffect("pop.wav",0.5);
+      this.setSpriteMessage("import","Import successful!",3000);
+    } catch (error) {
+      this.reportError(error,"import");
+    }
+  }
+
+  reportError(error,spriteName="import") {
+    console.error("8-Bit Music Maker error",error);
+    this.audio.playEffect("error.wav",0.5);
+    this.setSpriteMessage(spriteName,`Error: ${error.message||error}`,6000);
+  }
+
+  openHelp() {
+    this.stopPlayback();
+    this.state.helpOpen=true;
+    this.state.helpPage=0;
+    this.render();
+  }
+
+  advanceHelp() {
+    if (!this.state.helpOpen) return;
+    if (this.state.helpPage<13) {
+      this.state.helpPage+=1;
+    } else {
+      this.closeHelp();
+      return;
+    }
+    this.render();
+  }
+
+  closeHelp() {
+    this.state.helpOpen=false;
+    this.state.helpPage=0;
+    this.render();
+  }
+}

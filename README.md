@@ -1,25 +1,35 @@
 # 8-Bit Music Maker
 
-A native JavaScript port of the original Scratch 8-Bit Music Maker.
+A native JavaScript recreation of the original 8-Bit Music Maker.
 
-The application renders the original 480 × 360 Scratch stage and its original costume artwork on a canvas. The JavaScript runtime executes the scripts stored in the recovered Scratch project.
+The application preserves the original canvas interface, artwork, note layout, waveform palette, keyboard shortcuts, and sound bank. Its behavior is implemented directly in JavaScript; it does not load or execute a Scratch project.
 
-## Original project assets
+## Project structure
 
-- `assets/original-project.sb3` is the recovered Scratch archive.
-- `assets/scratch-project/project.json` contains the original sprites, costumes, variables, lists, blocks, and media references.
-- `media/` contains the original costumes and sounds, organized into named folders from the Scratch editor labels.
-- `assets/asset-manifest.json` records the recovered files and checksums.
+- `src/app.js` loads the artwork and starts the editor.
+- `src/editor.js` owns the song state, canvas rendering, input handling, page controls, and playback sequence.
+- `src/audio.js` preloads and plays the original WAV samples through Web Audio.
+- `src/song-format.js` defines the JSON song format and validates imported data.
+- `src/assets.js` contains the extracted sprite positions, costume references, and sound-file catalogue.
+- `samples/` contains the four original sample songs, plus the additional `sans` song, as JSON files.
+- `media/` contains the original images and audio samples.
 
-## JavaScript port
+## Song files
 
-- Original stage and sprite rendering, including layer order, costume changes, visibility, ghost effects, speech bubbles, and pen stamps.
-- Scratch green-flag, broadcast, sprite-click, and key-press event hats.
-- Control flow, variables, lists, custom blocks, sensing, motion, sound, music timing, and the pen extension.
-- The original startup sequence, hover states, help overlays, waveform selection, note editing, page controls, sample songs, eraser, and playback are driven by the recovered Scratch scripts.
-- The original WAV sound bank is decoded before the scripts start, and dynamic sound-menu numbers use Scratch-style rounding for responsive note previews.
-- Preset and tempo prompts use the original Scratch broadcasts; all broadcast listeners are scheduled before any listener can block on a prompt.
-- The TurboWarp logo/flag animation is skipped. The runtime initializes the editor-ready state directly and sends the original `cturbo` cleanup broadcast.
-- The TurboWarp-only `turbo` sprite, plus the original saving/importing sprites, is excluded from execution.
+Songs use a versioned JSON format. Each file stores its BPM, loop setting, and an ordered array of pages. Each page is a row-major array of 768 note values (32 columns by 24 rows); values from 0 through 15 represent empty cells and the supported waveform combinations.
 
-Saving and importing are intentionally outside the current port.
+See [docs/song-format.md](docs/song-format.md) for the complete schema.
+
+## Running locally
+
+Serve the repository root over HTTP(S), because the editor loads images, sound samples, and sample JSON files with `fetch()`.
+
+```sh
+python -m http.server 8000
+```
+
+Open http://localhost:8000.
+
+## Original project reference
+
+The recovered `assets/original-project.sb3`, `assets/scratch-project/project.json`, and `8-Bit Music Maker.html` are retained as reference material. They are not dependencies of the running application.
