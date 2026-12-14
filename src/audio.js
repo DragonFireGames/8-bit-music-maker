@@ -60,7 +60,7 @@ export class AudioEngine {
 
   async preloadSounds() {
     if (!this.audioContextClass) return {loaded:0,failed:0};
-    this.startFromGesture();
+    if (!this.audioContext) this.audioContext = new this.audioContextClass();
     const queue = [...new Set(AUDIO_FILES)];
     const failures = [];
     let nextIndex = 0;
