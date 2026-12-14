@@ -1,7 +1,7 @@
 const STAGE_WIDTH=960;
 const STAGE_HEIGHT=720;
 const STAGE_SCALE=2;
-const FRAME_MS=16;
+const FRAME_MS=1000/60;
 const MAX_WAIT_SECONDS=3600;
 const MAX_REPEAT_COUNT=100000;
 const EXCLUDED_TARGETS=new Set(["get","import"]);
@@ -245,6 +245,7 @@ export class ScratchRuntime {
       active:true,
       instructionCount:0,
       callDepth:0,
+      warpDepth:0,
       promise:null
     };
     this.threads.add(thread);
@@ -273,7 +274,7 @@ export class ScratchRuntime {
       if(result&&typeof result.then==="function")await result;
       blockId=nextBlockId;
       thread.instructionCount+=1;
-      if(thread.instructionCount%120===0)await this.waitMilliseconds(0);
+      if(thread.instructionCount%120===0&&thread.warpDepth===0)await this.waitMilliseconds(0);
     }
   }
 
@@ -430,6 +431,7 @@ export class ScratchRuntime {
     const iterations=this.clamp(Math.floor(Number.isFinite(count)?count:0),0,MAX_REPEAT_COUNT);
     for(let index=0;index<iterations&&thread.active&&this.running;index++) {
       if(substackId)await this.runStack(thread,substackId);
+      if(thread.active&&this.running&&thread.warpDepth===0)await this.waitMilliseconds(FRAME_MS);
     }
   }
 
@@ -444,7 +446,9 @@ export class ScratchRuntime {
     let iterations=0;
     while(thread.active&&this.running&&!condition()) {
       if(substackId)await this.runStack(thread,substackId);
-      if(++iterations%100===0)await this.waitMilliseconds(FRAME_MS);
+      iterations+=1;
+      if(thread.active&&this.running&&thread.warpDepth===0)await this.waitMilliseconds(FRAME_MS);
+      else if(iterations%100===0)await this.waitMilliseconds(0);
     }
   }
 
@@ -481,9 +485,12 @@ export class ScratchRuntime {
     if(!procedure?.firstBlockId)return;
     thread.callDepth+=1;
     if(thread.callDepth>64)throw new Error("Scratch custom block recursion limit exceeded: "+procedureCode);
+    const warp=procedure.prototype?.mutation?.warp==="true";
+    if(warp)thread.warpDepth+=1;
     try {
       await this.runStack(thread,procedure.firstBlockId);
     } finally {
+      if(warp)thread.warpDepth-=1;
       thread.callDepth-=1;
     }
   }
@@ -727,7 +734,11 @@ export class ScratchRuntime {
   }
 
   async playSound(target,soundName,waitUntilDone) {
-    const sound=target.sounds.find(item=>item.name===String(soundName));
+    const requestedName=String(soundName??"");
+    const soundIndex=Number(requestedName);
+    const sound=Number.isInteger(soundIndex)&&soundIndex>=1&&soundIndex<=target.sounds.length
+      ?target.sounds[soundIndex-1]
+      :target.sounds.find(item=>item.name===requestedName);
     if(!sound)return;
     if(!this.audioContext&&this.audioContextClass)this.audioContext=new this.audioContextClass();
     if(!this.audioContext)return;
