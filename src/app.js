@@ -456,7 +456,7 @@ function loadExampleSong(){
   const start=Number(pointers[(songNumber-1)*2])-1;
   const end=Number(pointers[(songNumber-1)*2+1]);
   const songPages=examples.slice(start,end).map((encodedPage,pageIndex)=>{
-    const values=encodedPage.trim().split(/\\s+/).map(value=>Number.parseInt(value,10));
+    const values=encodedPage.trim().split(/\s+/).map(value=>Number.parseInt(value,10));
     if(values.length!==GRID_ROWS*GRID_COLUMNS||values.some(value=>!Number.isInteger(value)||value<0||value>15)){
       throw new Error("The original sample song contains invalid page data at page "+(pageIndex+1)+".");
     }
