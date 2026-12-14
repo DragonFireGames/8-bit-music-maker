@@ -70,7 +70,7 @@ def decodeProjectArchive(htmlText: str) -> bytes:
         archiveBytes[outputOffset:outputOffset + len(decodedChunk)] = decodedChunk
         outputOffset += len(decodedChunk)
 
-    if outputOffset != expectedTotalSize or archiveBytes[:4] != b"PK\\x03\\x04":
+    if outputOffset != expectedTotalSize or archiveBytes[:4] != b"PK\x03\x04":
         raise RuntimeError("The reconstructed Scratch project is not a valid ZIP archive.")
     return bytes(archiveBytes)
 
@@ -204,7 +204,7 @@ def main() -> int:
         },
     }
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     print(
         "Extracted "
