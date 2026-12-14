@@ -43,8 +43,8 @@ export class ScratchRuntime {
     this.monitors=new Map();
     this.keysDown=new Set();
     this.mouseDown=false;
-    this.mouseX=0;
-    this.mouseY=0;
+    this.mouseX=-10000;
+    this.mouseY=-10000;
     this.answer="";
     this.tempo=150;
     this.timerStartedAt=performance.now();
@@ -68,6 +68,7 @@ export class ScratchRuntime {
         size:Number(targetData.size)||100,
         direction:Number(targetData.direction)||90,
         visible:targetData.visible!==false,
+        suppressed:targetData.name==="turbo",
         costumeIndex:Number(targetData.currentCostume)||0,
         layer:Number(targetData.layerOrder)||0,
         volume:Number(targetData.volume??100),
@@ -162,6 +163,14 @@ export class ScratchRuntime {
     this.updateMouse(this.getStagePoint(event));
   }
 
+  handleWindowBlur() {
+    this.mouseDown=false;
+    this.keysDown.clear();
+    this.mouseX=-10000;
+    this.mouseY=-10000;
+    this.render();
+  }
+
   handlePointerDown(event) {
     if(event.button!==undefined&&event.button!==0)return;
     this.startAudioFromGesture();
@@ -213,7 +222,7 @@ export class ScratchRuntime {
   }
 
   dispatchSpriteClick(target) {
-    if(!this.running||!target.visible||EXCLUDED_TARGETS.has(target.name))return;
+    if(!this.running||!target.visible||target.suppressed||EXCLUDED_TARGETS.has(target.name))return;
     for(const [id,block] of Object.entries(target.data.blocks||{})) {
       if(block.topLevel&&block.opcode==="event_whenthisspriteclicked")this.startThread(target,id,"sprite-click");
     }
@@ -704,9 +713,10 @@ export class ScratchRuntime {
   switchCostume(target,value) {
     const costumeName=String(value??"");
     let index=target.costumes.findIndex(costume=>costume.name===costumeName);
-    if(index<0) {
+    if(index<0&&target.costumes.length) {
       const numeric=this.toNumber(value);
-      if(Number.isFinite(numeric)&&numeric>=1&&numeric<=target.costumes.length)index=Math.floor(numeric)-1;
+      const rounded=Math.round(numeric);
+      index=((rounded-1)%target.costumes.length+target.costumes.length)%target.costumes.length;
     }
     if(index>=0)target.costumeIndex=index;
   }
@@ -733,9 +743,63 @@ export class ScratchRuntime {
     target.layer+=delta;
   }
 
+  async loadSoundBuffer(sound) {
+    if(!this.audioContext&&this.audioContextClass)this.audioContext=new this.audioContextClass();
+    if(!this.audioContext)return null;
+    const path="./media/"+sound.md5ext;
+    let cached=this.soundBuffers.get(path);
+    if(!cached) {
+      cached=(async()=>{
+        const response=await fetch(path);
+        if(!response.ok)throw new Error("Could not load Scratch sound "+sound.name+" ("+response.status+").");
+        const encodedAudio=await response.arrayBuffer();
+        return this.audioContext.decodeAudioData(encodedAudio);
+      })();
+      this.soundBuffers.set(path,cached);
+    }
+    try {
+      const buffer=await cached;
+      this.soundBuffers.set(path,buffer);
+      return buffer;
+    } catch(error) {
+      if(this.soundBuffers.get(path)===cached)this.soundBuffers.delete(path);
+      throw error;
+    }
+  }
+
+  async preloadSounds() {
+    if(!this.audioContextClass)return {loaded:0,failed:0};
+    if(!this.audioContext)this.audioContext=new this.audioContextClass();
+    const uniqueSounds=new Map();
+    for(const target of this.targets) {
+      if(EXCLUDED_TARGETS.has(target.name))continue;
+      for(const sound of target.sounds) {
+        if(!uniqueSounds.has(sound.md5ext))uniqueSounds.set(sound.md5ext,{target,sound});
+      }
+    }
+    const queue=[...uniqueSounds.values()];
+    const failures=[];
+    let nextIndex=0;
+    const worker=async()=>{
+      while(nextIndex<queue.length) {
+        const entry=queue[nextIndex++];
+        try {
+          await this.loadSoundBuffer(entry.sound);
+        } catch(error) {
+          failures.push({target:entry.target,sound:entry.sound,error});
+        }
+      }
+    };
+    const workerCount=Math.min(12,queue.length);
+    await Promise.all(Array.from({length:workerCount},()=>worker()));
+    for(const failure of failures)this.reportError(failure.error,failure.target,"sound:"+failure.sound.name);
+    return {loaded:queue.length-failures.length,failed:failures.length};
+  }
+
   async playSound(target,soundName,waitUntilDone) {
     const requestedName=String(soundName??"");
-    const soundIndex=Number(requestedName);
+    const numericSoundValue=requestedName.trim()===""?Number.NaN:Number(requestedName);
+    const soundIndex=Number.isFinite(numericSoundValue)?Math.round(numericSoundValue):Number.NaN;
     const sound=Number.isInteger(soundIndex)&&soundIndex>=1&&soundIndex<=target.sounds.length
       ?target.sounds[soundIndex-1]
       :target.sounds.find(item=>item.name===requestedName);
@@ -743,15 +807,8 @@ export class ScratchRuntime {
     if(!this.audioContext&&this.audioContextClass)this.audioContext=new this.audioContextClass();
     if(!this.audioContext)return;
     if(this.audioContext.state==="suspended")await this.audioContext.resume();
-    const path="./media/"+sound.md5ext;
-    if(!this.soundBuffers.has(path)) {
-      const promise=fetch(path).then(response=>{
-        if(!response.ok)throw new Error("Could not load Scratch sound "+sound.name+" ("+response.status+").");
-        return response.arrayBuffer();
-      }).then(buffer=>this.audioContext.decodeAudioData(buffer));
-      this.soundBuffers.set(path,promise);
-    }
-    const buffer=await this.soundBuffers.get(path);
+    const buffer=await this.loadSoundBuffer(sound);
+    if(!buffer)return;
     const source=this.audioContext.createBufferSource();
     const gain=this.audioContext.createGain();
     source.buffer=buffer;
@@ -765,9 +822,15 @@ export class ScratchRuntime {
       gain.disconnect();
     };
     source.start();
-    if(waitUntilDone)await new Promise(resolve=>{source.onended=()=>{this.soundSources.delete(source);source.disconnect();gain.disconnect();resolve();};});
+    if(waitUntilDone)await new Promise(resolve=>{
+      source.onended=()=>{
+        this.soundSources.delete(source);
+        source.disconnect();
+        gain.disconnect();
+        resolve();
+      };
+    });
   }
-
   stopAllSounds() {
     for(const source of this.soundSources) {
       try{source.stop();}
@@ -864,7 +927,7 @@ export class ScratchRuntime {
   getLocalPixel(target,stageX,stageY) {
     const image=this.getCostumeImage(target);
     const costume=target.costumes[target.costumeIndex];
-    if(!image||!costume||!target.visible)return null;
+    if(!image||!costume||!target.visible||target.suppressed)return null;
     const transform=this.getTransform(target);
     const deltaX=stageX-transform.centerX;
     const deltaY=stageY-transform.centerY;
@@ -885,7 +948,7 @@ export class ScratchRuntime {
   }
 
   hitTest(point) {
-    const ordered=this.targets.filter(target=>!target.isStage&&target.visible).sort((a,b)=>b.layer-a.layer);
+    const ordered=this.targets.filter(target=>!target.isStage&&!target.suppressed&&target.visible).sort((a,b)=>b.layer-a.layer);
     for(const target of ordered) {
       if(this.isSpriteOpaqueAt(target,point.x,point.y))return target;
     }
@@ -900,7 +963,7 @@ export class ScratchRuntime {
       return Boolean(bounds&&(bounds.left<0||bounds.top<0||bounds.right>STAGE_WIDTH||bounds.bottom>STAGE_HEIGHT));
     }
     const other=this.targetByName.get(name);
-    if(!other||!target.visible||!other.visible)return false;
+    if(!other||other.suppressed||!target.visible||!other.visible)return false;
     const first=this.getSpriteBounds(target),second=this.getSpriteBounds(other);
     return Boolean(first&&second&&first.left<second.right&&first.right>second.left&&first.top<second.bottom&&first.bottom>second.top);
   }
@@ -919,7 +982,7 @@ export class ScratchRuntime {
     for(const stamp of this.stamps) {
       this.drawSpriteState(stamp.target,stamp.costumeIndex,stamp.x,stamp.y,stamp.size,stamp.direction,stamp.ghost,context);
     }
-    const ordered=this.targets.filter(item=>!item.isStage&&item!==target).sort((a,b)=>a.layer-b.layer);
+    const ordered=this.targets.filter(item=>!item.isStage&&item!==target&&!item.suppressed).sort((a,b)=>a.layer-b.layer);
     for(const other of ordered)this.drawSprite(other,context);
     context.restore();
     const pixels=context.getImageData(0,0,STAGE_WIDTH,STAGE_HEIGHT);
@@ -1000,7 +1063,7 @@ export class ScratchRuntime {
   }
 
   drawSprite(target,drawingContext=this.context) {
-    if(!target.visible)return;
+    if(!target.visible||target.suppressed)return;
     this.drawSpriteState(target,target.costumeIndex,target.x,target.y,target.size,target.direction,target.effects.ghost||0,drawingContext);
   }
 
@@ -1088,7 +1151,7 @@ export class ScratchRuntime {
     for(const stamp of this.stamps) {
       this.drawSpriteState(stamp.target,stamp.costumeIndex,stamp.x,stamp.y,stamp.size,stamp.direction,stamp.ghost);
     }
-    const ordered=this.targets.filter(target=>!target.isStage).sort((a,b)=>a.layer-b.layer);
+    const ordered=this.targets.filter(target=>!target.isStage&&!target.suppressed).sort((a,b)=>a.layer-b.layer);
     for(const target of ordered)this.drawSprite(target);
     for(const target of ordered)this.drawSpeechBubble(target);
     this.drawMonitors();

@@ -49,13 +49,13 @@ function initializeInput(runtimeInstance) {
     try{canvas.setPointerCapture(event.pointerId);}
     catch(error){if(error.name!=="NotFoundError")throw error;}
   });
-  canvas.addEventListener("pointermove",event=>{
+  window.addEventListener("pointermove",event=>{
     runtimeInstance.handlePointerMove(event);
   });
-  canvas.addEventListener("pointerup",event=>{
+  window.addEventListener("pointerup",event=>{
     runtimeInstance.handlePointerUp(event);
   });
-  canvas.addEventListener("pointercancel",event=>{
+  window.addEventListener("pointercancel",event=>{
     runtimeInstance.handlePointerUp(event);
   });
   window.addEventListener("keydown",event=>{
@@ -65,9 +65,7 @@ function initializeInput(runtimeInstance) {
     runtimeInstance.handleKeyUp(event);
   });
   window.addEventListener("blur",()=>{
-    runtimeInstance.mouseDown=false;
-    runtimeInstance.keysDown.clear();
-    runtimeInstance.render();
+    runtimeInstance.handleWindowBlur();
   });
   canvas.addEventListener("contextmenu",event=>event.preventDefault());
 }
@@ -103,6 +101,9 @@ async function start() {
     const images=await loadProjectImages(project);
     runtime=new ScratchRuntime(project,images,canvas,context);
     initializeInput(runtime);
+    runtime.render();
+    const audioPreload=await runtime.preloadSounds();
+    if(audioPreload.failed>0)console.error("Some original Scratch sounds could not be preloaded.",audioPreload);
     runtime.start();
   } catch(error) {
     renderFatalError(error);
