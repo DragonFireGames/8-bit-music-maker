@@ -617,8 +617,9 @@ export class MusicMaker {
     this.state.pointerDown=true;
 
     const cell=this.getGridCell();
-    if (!cell && !this.state.keysDown.has("e") && this.state.keyboardErasing) {
-      this.deactivateEraser();
+    if (this.state.keyboardErasing && !this.state.keysDown.has("e")) {
+      if (cell) this.state.eraserHasEnteredGrid=true;
+      else this.deactivateEraser();
     } else if (this.state.mouseErasing && this.state.eraserHasEnteredGrid && !cell) {
       this.deactivateMouseEraser();
     }
@@ -645,8 +646,13 @@ export class MusicMaker {
 
     // Keep the eraser selected after the eraser button is released.
     // The first grid click enters the erase area; later clicks erase too.
+    if (this.state.keyboardErasing && this.state.keysDown.has("e")) {
+      this.render();
+      return;
+    }
+
     if (cell && this.state.erasing && !this.state.playingMode) {
-      if (this.state.mouseErasing) this.state.eraserHasEnteredGrid=true;
+      if (this.state.mouseErasing || this.state.keyboardErasing) this.state.eraserHasEnteredGrid=true;
       this.eraseCell(cell);
       this.render();
       return;
@@ -679,14 +685,16 @@ export class MusicMaker {
     this.updateHover(point);
     const cell=this.getGridCell();
 
-    if (this.state.mouseErasing && cell) this.state.eraserHasEnteredGrid=true;
-    if (this.state.keyboardErasing && !this.state.keysDown.has("e") && !cell) {
+    if (this.state.keyboardErasing && !this.state.keysDown.has("e") && cell) {
+      this.state.eraserHasEnteredGrid=true;
+    }
+    if (this.state.keyboardErasing && this.state.eraserHasEnteredGrid && !cell) {
       this.deactivateEraser();
     } else if (this.state.mouseErasing && this.state.eraserHasEnteredGrid && !cell) {
       this.deactivateMouseEraser();
     }
 
-    if (this.state.keyboardErasing && !this.state.keysDown.has("e")) {
+    if (this.state.keyboardErasing && !this.state.keysDown.has("e") && this.state.pointerDown && cell) {
       this.eraseAtPointer();
     } else if (this.state.mouseErasing && this.state.pointerDown && cell) {
       this.eraseAtPointer();
@@ -703,6 +711,10 @@ export class MusicMaker {
     if (event) this.updateMouse(this.getStagePoint(event));
     this.state.mouseDown=false;
     this.state.pointerDown=false;
+    if (this.state.keyboardErasing && !this.state.keysDown.has("e")) {
+      if (this.getGridCell()) this.state.eraserHasEnteredGrid=true;
+      else if (this.state.eraserHasEnteredGrid) this.deactivateEraser();
+    }
     this.state.erasing=this.state.mouseErasing || this.state.keyboardErasing;
     this.commitHistoryTransaction();
     this.lastErasedIndex=-1;
@@ -791,9 +803,9 @@ export class MusicMaker {
   onKeyUp(event) {
     const key=this.normalizeKey(event.key);
     this.state.keysDown.delete(key);
-    if (key==="e" && this.state.keyboardErasing) {
-      if (this.getGridCell()) this.eraseAtPointer();
-      else this.deactivateEraser();
+    if (key==="e" && this.state.keyboardErasing && !this.state.mouseDown) {
+      if (this.getGridCell()) this.state.eraserHasEnteredGrid=true;
+      else if (this.state.eraserHasEnteredGrid) this.deactivateEraser();
     } else if (key==="9" && this.resetKeyTimer) {
       window.clearTimeout(this.resetKeyTimer);
       this.resetKeyTimer=0;
