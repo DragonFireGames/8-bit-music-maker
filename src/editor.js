@@ -845,8 +845,7 @@ export class MusicMaker {
   }
 
   eraseAtPointer() {
-    if (!this.state.erasing || this.state.playingMode ||
-      (this.state.keyboardErasing && this.state.keysDown.has("e"))) return;
+    if (!this.state.erasing || this.state.playingMode) return;
     const cell=this.getGridCell();
     if (!cell) {
       this.lastErasedIndex=-1;
