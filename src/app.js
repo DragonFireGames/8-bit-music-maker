@@ -38,6 +38,8 @@ let bpm=150;
 let isLooping=false;
 let isPlaying=false;
 let isPlayingAll=false;
+let helpVisible=false;
+let helpPage=0;
 let playStep=0;
 let playTimer=null;
 let pages=[createPage()];
@@ -216,6 +218,35 @@ function updatePageDigits(){
 function updateEraserSprite(){
   const eraser=getSprite("eraser");
   if(eraser)setCostume(eraser,selectedTool==="erase"?"eraser-hover":"eraser-neutral");
+  draw();
+}
+
+function showHelp(){
+  helpVisible=true;
+  helpPage=0;
+  const help=getSprite("help3");
+  const next=getSprite("next2");
+  const close=getSprite("red x");
+  if(help){help.visible=true;help.costumeIndex=0;}
+  if(next)next.visible=true;
+  if(close)close.visible=true;
+  draw();
+}
+
+function hideHelp(){
+  helpVisible=false;
+  for(const name of ["help3","next2","red x"]){
+    const sprite=getSprite(name);
+    if(sprite)sprite.visible=false;
+  }
+  draw();
+}
+
+function nextHelpPage(){
+  if(!helpVisible)return;
+  if(helpPage>=13){hideHelp();return;}
+  helpPage+=1;
+  setCostume(getSprite("help3"),String(helpPage+1));
   draw();
 }
 
@@ -522,13 +553,20 @@ function handleSpriteClick(name){
     case "get":showProjectCode().catch(error=>setStatus(error.message,5000));break;
     case "import":promptForProjectCode();break;
     case "sample":try{loadExampleSong();}catch(error){setStatus(error.message,5000);}break;
-    case "help":setStatus("CLICK A GRID CELL TO ADD A NOTE · SPACE TO PLAY",4000);break;
+    case "help":showHelp();break;
+    case "next2":nextHelpPage();break;
+    case "red x":hideHelp();break;
     default:break;
   }
 }
 
 function handlePointerDown(event){
   const point=getCanvasPoint(event);
+  if(helpVisible){
+    const spriteName=hitSprite(point);
+    if(spriteName==="next2"||spriteName==="red x")handleSpriteClick(spriteName);
+    return;
+  }
   const cell=getGridCell(point);
   if(cell){
     pointerDown=true;
