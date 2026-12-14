@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Extract the original Scratch project and bundled instrument sample bank."""
+"""Extract the original Scratch project and name its media from editor labels."""
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import re
+import shutil
 import struct
 import sys
 import zipfile
@@ -17,15 +17,10 @@ SOURCE_HTML = Path("8-Bit Music Maker.html")
 ASSETS_DIR = Path("assets")
 ARCHIVE_PATH = ASSETS_DIR / "original-project.sb3"
 PROJECT_DIR = ASSETS_DIR / "scratch-project"
-PROJECT_MEDIA_DIR = PROJECT_DIR / "media"
-SAMPLES_DIR = ASSETS_DIR / "samples"
+MEDIA_DIR = Path("media")
 MANIFEST_PATH = ASSETS_DIR / "asset-manifest.json"
 
 CHUNK_PATTERN = re.compile(r'<script data="([^"]*)">decodeChunk\((\d+)\)</script>')
-SAMPLE_PATTERN = re.compile(r'"([^"\\]+\.mp3)":e\((\d+)\)')
-AUDIO_MODULE_PATTERN = re.compile(
-    r'function\(t,A\)\{t\.exports="(data:audio/mpeg;base64,[^"]+)"\}'
-)
 
 
 def decodeBase85Chunk(encodedChunk: str, expectedSize: int) -> bytes:
@@ -75,14 +70,82 @@ def decodeProjectArchive(htmlText: str) -> bytes:
     return bytes(archiveBytes)
 
 
+def slugifyAssetName(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    return slug or "unnamed"
+
+
+def buildMediaFilenameMap(projectData: dict) -> dict[str, str]:
+    nameToFiles: dict[str, set[str]] = {}
+    for target in projectData.get("targets", []):
+        for asset in target.get("costumes", []) + target.get("sounds", []):
+            nameToFiles.setdefault(asset["name"], set()).add(asset["md5ext"])
+
+    filenameByOriginal: dict[str, str] = {}
+    usedFilenames: dict[str, str] = {}
+    for target in projectData.get("targets", []):
+        for asset in target.get("costumes", []) + target.get("sounds", []):
+            originalName = asset["md5ext"]
+            if originalName in filenameByOriginal:
+                continue
+
+            assetName = asset["name"]
+            baseName = slugifyAssetName(assetName)
+            if len(nameToFiles[assetName]) > 1:
+                baseName = f"{slugifyAssetName(target['name'])}-{baseName}"
+
+            extension = PurePosixPath(originalName).suffix.lower()
+            candidate = f"{baseName}{extension}"
+            if candidate in usedFilenames and usedFilenames[candidate] != originalName:
+                baseName = f"{slugifyAssetName(target['name'])}-{slugifyAssetName(assetName)}"
+                candidate = f"{baseName}{extension}"
+
+            suffix = 2
+            while candidate in usedFilenames and usedFilenames[candidate] != originalName:
+                candidate = f"{baseName}-{suffix}{extension}"
+                suffix += 1
+
+            usedFilenames[candidate] = originalName
+            filenameByOriginal[originalName] = candidate
+
+    for target in projectData.get("targets", []):
+        for asset in target.get("costumes", []) + target.get("sounds", []):
+            asset["md5ext"] = filenameByOriginal[asset["md5ext"]]
+
+    return filenameByOriginal
+
+
+def renameProjectReferences(projectJsonText: str, filenameByOriginal: dict[str, str]) -> str:
+    for originalName, renamedName in filenameByOriginal.items():
+        pattern = re.compile(r'("md5ext"\s*:\s*")' + re.escape(originalName) + r'(")')
+        projectJsonText, replacements = pattern.subn(
+            lambda match: match.group(1) + renamedName + match.group(2),
+            projectJsonText,
+        )
+        if replacements == 0:
+            raise RuntimeError(f"Could not update the Scratch media reference: {originalName}")
+    return projectJsonText
+
+
 def extractScratchProject(archiveBytes: bytes) -> dict:
     PROJECT_DIR.mkdir(parents=True, exist_ok=True)
-    PROJECT_MEDIA_DIR.mkdir(parents=True, exist_ok=True)
-    ARCHIVE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # These locations are generated exclusively by this extraction script.
+    for obsoleteDirectory in (ASSETS_DIR / "samples", PROJECT_DIR / "media", MEDIA_DIR):
+        if obsoleteDirectory.exists():
+            shutil.rmtree(obsoleteDirectory)
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     ARCHIVE_PATH.write_bytes(archiveBytes)
 
     extractedFiles = []
     with zipfile.ZipFile(ARCHIVE_PATH) as archive:
+        originalProjectText = archive.read("project.json").decode("utf-8")
+        projectData = json.loads(originalProjectText)
+        filenameByOriginal = buildMediaFilenameMap(projectData)
+        projectJsonText = renameProjectReferences(originalProjectText, filenameByOriginal)
+        projectJsonBytes = projectJsonText.encode("utf-8")
+
         for member in archive.infolist():
             memberPath = PurePosixPath(member.filename)
             if memberPath.is_absolute() or ".." in memberPath.parts:
@@ -90,13 +153,17 @@ def extractScratchProject(archiveBytes: bytes) -> dict:
             if member.is_dir():
                 continue
 
-            fileBytes = archive.read(member)
             if member.filename == "project.json":
                 destination = PROJECT_DIR / "project.json"
+                fileBytes = projectJsonBytes
             else:
                 if len(memberPath.parts) != 1:
                     raise RuntimeError(f"Unexpected nested path in Scratch archive: {member.filename}")
-                destination = PROJECT_MEDIA_DIR / memberPath.name
+                renamedName = filenameByOriginal.get(memberPath.name)
+                if renamedName is None:
+                    raise RuntimeError(f"No Scratch editor name found for media file: {memberPath.name}")
+                destination = MEDIA_DIR / renamedName
+                fileBytes = archive.read(member)
 
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(fileBytes)
@@ -106,8 +173,6 @@ def extractScratchProject(archiveBytes: bytes) -> dict:
                 "sha256": hashlib.sha256(fileBytes).hexdigest(),
             })
 
-    projectPath = PROJECT_DIR / "project.json"
-    projectData = json.loads(projectPath.read_text(encoding="utf-8"))
     targetSummary = []
     for target in projectData.get("targets", []):
         targetSummary.append({
@@ -117,64 +182,18 @@ def extractScratchProject(archiveBytes: bytes) -> dict:
             "blocks": len(target.get("blocks", {})),
         })
 
+    projectPath = (PROJECT_DIR / "project.json").as_posix()
     return {
         "archivePath": ARCHIVE_PATH.as_posix(),
         "archiveBytes": len(archiveBytes),
-        "projectPath": projectPath.as_posix(),
+        "projectPath": projectPath,
+        "mediaDirectory": MEDIA_DIR.as_posix(),
         "fileCount": len(extractedFiles),
-        "mediaCount": sum(
-            1 for item in extractedFiles
-            if item["path"].startswith(PROJECT_MEDIA_DIR.as_posix() + "/")
-        ),
+        "mediaCount": sum(1 for item in extractedFiles if item["path"].startswith(MEDIA_DIR.as_posix() + "/")),
         "targetCount": len(targetSummary),
         "targets": targetSummary,
         "files": extractedFiles,
     }
-
-
-def extractSampleBank(htmlText: str) -> list[dict]:
-    mappingStart = htmlText.find('"drums/1-snare.mp3"')
-    if mappingStart < 0:
-        raise RuntimeError("The bundled MP3 sample mapping could not be found.")
-
-    mappingEnd = htmlText.find(
-        '},function(t,A){t.exports="data:audio/mpeg;base64',
-        mappingStart,
-    )
-    if mappingEnd < 0:
-        raise RuntimeError("The end of the bundled MP3 sample mapping could not be found.")
-
-    sampleMap = SAMPLE_PATTERN.findall(htmlText[mappingStart:mappingEnd])
-    audioModules = AUDIO_MODULE_PATTERN.findall(htmlText)
-    if not sampleMap or len(sampleMap) != len(audioModules):
-        raise RuntimeError(
-            f"MP3 sample mapping mismatch: {len(sampleMap)} paths and "
-            f"{len(audioModules)} audio modules."
-        )
-
-    SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
-    extractedSamples = []
-    for (samplePath, moduleId), dataUri in zip(sampleMap, audioModules):
-        prefix = "data:audio/mpeg;base64,"
-        if not dataUri.startswith(prefix):
-            raise RuntimeError(f"Unexpected audio data URI for {samplePath}")
-
-        relativePath = PurePosixPath(samplePath)
-        if relativePath.is_absolute() or ".." in relativePath.parts:
-            raise RuntimeError(f"Unsafe sample path in bundle: {samplePath}")
-
-        fileBytes = base64.b64decode(dataUri[len(prefix):], validate=True)
-        destination = SAMPLES_DIR.joinpath(*relativePath.parts)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(fileBytes)
-        extractedSamples.append({
-            "moduleId": int(moduleId),
-            "path": destination.as_posix(),
-            "bytes": len(fileBytes),
-            "sha256": hashlib.sha256(fileBytes).hexdigest(),
-        })
-
-    return extractedSamples
 
 
 def main() -> int:
@@ -185,7 +204,6 @@ def main() -> int:
     htmlText = SOURCE_HTML.read_text(encoding="utf-8")
     archiveBytes = decodeProjectArchive(htmlText)
     projectSummary = extractScratchProject(archiveBytes)
-    samples = extractSampleBank(htmlText)
 
     manifest = {
         "format": "8-bit-music-maker-assets",
@@ -196,20 +214,13 @@ def main() -> int:
             "scratchProjectId": "87829696",
         },
         "scratchProject": projectSummary,
-        "sampleBank": {
-            "fileCount": len(samples),
-            "drumCount": sum(1 for item in samples if "/drums/" in item["path"]),
-            "instrumentCount": sum(1 for item in samples if "/instruments/" in item["path"]),
-            "files": samples,
-        },
     }
-    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     print(
         "Extracted "
-        f"{projectSummary['mediaCount']} Scratch media files and "
-        f"{len(samples)} MP3 samples; wrote {MANIFEST_PATH}."
+        f"{projectSummary['mediaCount']} named Scratch media files; "
+        f"wrote {MANIFEST_PATH}."
     )
     return 0
 

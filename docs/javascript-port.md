@@ -4,10 +4,17 @@ The application is a direct canvas-based port of the original Scratch project, n
 
 ## Rendering
 
-- The stage uses the original 960 × 720 backdrop and costume assets from `assets/scratch-project/media/`.
-- Sprite positions, costume centers, layer order, and bitmap resolution are read from the recovered `assets/scratch-project/project.json`.
+- The stage uses the original 960 × 720 backdrop and original costume assets from the top-level `media/` directory.
+- Sprite positions, costume centers, layer order, and bitmap resolution are read from `assets/scratch-project/project.json`.
 - The canvas scales the original 480 × 360 Scratch stage without replacing its artwork with HTML controls.
 - Note cells use the original note costumes and the original 32-column by 24-row stage grid.
+
+## Original media organization
+
+- All 269 Scratch project media files are in `media/`.
+- Filenames use the Scratch editor's costume and sound names. The sprite name is added where different assets share a name.
+- The `md5ext` fields in `assets/scratch-project/project.json` point to these readable filenames.
+- `assets/original-project.sb3` remains preserved as the unmodified archive.
 
 ## Ported interactions
 
@@ -29,6 +36,6 @@ python -m http.server 8000
 
 Open http://localhost:8000.
 
-## Reference preservation
+## Extraction
 
-The original `assets/original-project.sb3`, unpacked Scratch project, media, and separate MP3 sample bank are retained. The Scratch project definition remains the source of truth for artwork, sprite metadata, and original sample-song data. This document describes the native port's implemented subset; it does not claim every Scratch block and edge case has been reproduced.
+Run `python scripts/unbundle-assets.py` to recreate the named Scratch media from the original packaged HTML. The extractor also updates the project references and asset manifest. It no longer extracts the unused MP3 sample bank.

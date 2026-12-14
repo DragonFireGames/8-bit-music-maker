@@ -1,9 +1,9 @@
-name: Unbundle original assets
+name: Unbundle original Scratch assets
 
 on:
   push:
     branches:
-      - unbundle-assets
+      - main
     paths:
       - "scripts/unbundle-assets.py"
       - ".github/workflows/unbundle-assets.yml"
@@ -25,17 +25,17 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Extract Scratch project and sample bank
+      - name: Extract Scratch project
         run: python scripts/unbundle-assets.py
 
       - name: Commit extracted files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets
+          git add assets media
           if git diff --cached --quiet; then
             echo "No extracted asset changes to commit."
           else
-            git commit -m "Unbundle original Scratch project and audio assets [skip ci]"
+            git commit -m "Unbundle original Scratch project assets [skip ci]"
             git push
           fi

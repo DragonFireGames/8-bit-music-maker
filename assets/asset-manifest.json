@@ -258,1727 +258,1355 @@
     "files": [
       {
         "path": "assets/scratch-project/project.json",
-        "bytes": 572514,
-        "sha256": "2f4cc6c0496a37961d770a190cdcd3171f8ae58bf01574adbc1f4b02849e98e4"
+        "bytes": 561444,
+        "sha256": "8a0f9353e287521040c34882fe12c803c6bada726410bb46ca72d647b8613689"
       },
       {
-        "path": "assets/scratch-project/media/c5be1d0dc54a88aa8a6265093a46df89.png",
+        "path": "media/bg.png",
         "bytes": 50697,
         "sha256": "ed249f35adf137bc69f28c9edb936cb4229d8af5efed59fbf4cf10f077c8e055"
       },
       {
-        "path": "assets/scratch-project/media/8970b9278d2138661b69c3c54ee3a12d.png",
+        "path": "media/125-neutral.png",
         "bytes": 441,
         "sha256": "87a5b96c6e89520f1c9d20f4ccc2ec2a8d74102c603d20e4cceb7cf206004c0d"
       },
       {
-        "path": "assets/scratch-project/media/ba0ba7defa53121d9e95cc824058a516.png",
+        "path": "media/125-hover.png",
         "bytes": 451,
         "sha256": "6c22e775963073789a596edf7d6393955ad399dc587a2068e2cdb78f44ddeb73"
       },
       {
-        "path": "assets/scratch-project/media/425bd6ec7510ef0ed33570731148bee1.png",
+        "path": "media/125-select.png",
         "bytes": 436,
         "sha256": "3a581059438d0d130cc889254b5697bab20b7ddcbeb4d5712a581488c83fadf6"
       },
       {
-        "path": "assets/scratch-project/media/7c0653438f4f0dc7e059898e15e29bda.png",
+        "path": "media/25-neutral.png",
         "bytes": 413,
         "sha256": "abf8170d1fd7d1afec8956bda30020dbf86432bbf06a34a0a186726d6422bb08"
       },
       {
-        "path": "assets/scratch-project/media/6318b2bfa6112a9f5b403f3fcc940761.png",
+        "path": "media/25-hover.png",
         "bytes": 423,
         "sha256": "a7f680aa0799e5326267bb6548c686ab740447a9fe68588e8104cd78c5acd45a"
       },
       {
-        "path": "assets/scratch-project/media/07345fcb8203075a4cf9b718ae78be69.png",
+        "path": "media/25-select.png",
         "bytes": 420,
         "sha256": "178e3af8cc81a07a3b4ce69db97cb87cd10f8d03fcb26ab1bff8c3e9530dc1fc"
       },
       {
-        "path": "assets/scratch-project/media/8553fcc14aea42dc58bdfd3078a187ae.png",
+        "path": "media/50-neutral.png",
         "bytes": 416,
         "sha256": "1d8c553f80fd2ad66d52f157d78a59ad35a1787f71034c3405760737d1f7bb98"
       },
       {
-        "path": "assets/scratch-project/media/1d48664ec73c7f645473d99dbb3e8cf0.png",
+        "path": "media/50-hover.png",
         "bytes": 426,
         "sha256": "97384b78393da47162fa214725c7eafb9f31705d1571049f8c0e689a3d4ae646"
       },
       {
-        "path": "assets/scratch-project/media/2ac62546208f3a1e43230804b47ffc56.png",
+        "path": "media/50-select.png",
         "bytes": 422,
         "sha256": "41784f57c73ede816fa522b5b6b8a92e64c1d113ff6d5ff96c2cdd1a5b0e9f08"
       },
       {
-        "path": "assets/scratch-project/media/7dce54e5f4769f53d9a99e16a6f69791.png",
+        "path": "media/tri-neutral.png",
         "bytes": 415,
         "sha256": "fd30c13b2dec08cfa247536513c44c595983f6686d63db3ba6b0072a591164c1"
       },
       {
-        "path": "assets/scratch-project/media/843e9545f74246058d24be48804f7935.png",
+        "path": "media/tri-hover.png",
         "bytes": 423,
         "sha256": "4b454f24ba2da2031ddfc187da02c66fb49625cb7c37462cd4cf0f64b459eceb"
       },
       {
-        "path": "assets/scratch-project/media/bcbad7913604c0c244d157aeaabe5a3e.png",
+        "path": "media/tri-select.png",
         "bytes": 416,
         "sha256": "fc6d87d11a91725b32c5e5a3c859f13de74d24a6936b792bef75609822bb326a"
       },
       {
-        "path": "assets/scratch-project/media/5a00b3749b7dd31d911af63b61aac598.png",
+        "path": "media/noise-neutral.png",
         "bytes": 370,
         "sha256": "8e1f2c1990511f14955cdf115526d413baae627f8d0cb185650ef6e2f09c364a"
       },
       {
-        "path": "assets/scratch-project/media/881945455b0c5b137f7cd333f3647c5e.png",
+        "path": "media/noise-hover.png",
         "bytes": 384,
         "sha256": "5da93102b8965eb7aef62d0d59caba8ecd08d1a72dccc4edcbc1a118e02a9913"
       },
       {
-        "path": "assets/scratch-project/media/90a88296123f06b451825437148b6433.png",
+        "path": "media/noise-select.png",
         "bytes": 351,
         "sha256": "abeb16a096de8233dcb196b70e5815f837e31884f693b9e935f014c7fc4cc420"
       },
       {
-        "path": "assets/scratch-project/media/15cd43ca90b5d6349e15b23c02ac324d.png",
+        "path": "media/loop-off-hover.png",
         "bytes": 361,
         "sha256": "2ed187055012503a17604e91d729f2692201b4c0d89699d9b1205f6b4d5d695c"
       },
       {
-        "path": "assets/scratch-project/media/2847c74652c2ef56be9555e3b91dbbc7.png",
+        "path": "media/loop-on-neutral.png",
         "bytes": 299,
         "sha256": "693603a7c09058a82d86720b54ce6cd98a62f742e86ab8f5147ffeb17caf4043"
       },
       {
-        "path": "assets/scratch-project/media/c0fa105ac1dd46752205708f89466b71.png",
+        "path": "media/loop-on-hover.png",
         "bytes": 346,
         "sha256": "77815469159fc31d6d929bcbf53bf461087da610a4f086db641ce0e91abee27b"
       },
       {
-        "path": "assets/scratch-project/media/b4ea7fccd1103fdc42b47e9c9de173ba.png",
+        "path": "media/loop-off-neutral.png",
         "bytes": 352,
         "sha256": "0a2e799efccf302aa573cf300e83d52af97d6b63150ae243b1d0d4be37217c0b"
       },
       {
-        "path": "assets/scratch-project/media/bca536f8c9a6f95fe022d4f773d01769.png",
+        "path": "media/help-hover.png",
         "bytes": 262,
         "sha256": "174a3497f2255f1a7692777112d6caaf7a3e8b352db4a97c555e7c8fba7cb805"
       },
       {
-        "path": "assets/scratch-project/media/102ac9513bfd8aec8ed2a361e052fe7c.png",
+        "path": "media/help-neutral.png",
         "bytes": 259,
         "sha256": "58c1ca136f1fed493309ac68c81ebeb23253ceae95cc187cc3c0bf6958853502"
       },
       {
-        "path": "assets/scratch-project/media/a85b5a9419f71b3c2b2f4c62a2719c16.png",
+        "path": "media/playhead.png",
         "bytes": 298,
         "sha256": "b33de82854551595e19c8829428c23033184652116d79fa4e7ab099df7159e40"
       },
       {
-        "path": "assets/scratch-project/media/70169e5bbcf046dc96352da1c2e2d733.png",
+        "path": "media/playhead-play.png",
         "bytes": 135,
         "sha256": "5704cc0b7cf767b9852b0723dcb66315c6380e011af1bc471826082a7b578a70"
       },
       {
-        "path": "assets/scratch-project/media/4169976f584fec13682b2b2d40f8e0b5.png",
+        "path": "media/125.png",
         "bytes": 208,
         "sha256": "8ec3a29e1ea62cf6ad11504329ba4146a2ca83943b0cfa729072da5f735a973f"
       },
       {
-        "path": "assets/scratch-project/media/0a7839f4b4ed6ae7086280574f5e568e.png",
+        "path": "media/25.png",
         "bytes": 209,
         "sha256": "15dab7fc3ed1a3e3b13c36cb904f48d346e71f545562e2c28f6ce1ada4476e02"
       },
       {
-        "path": "assets/scratch-project/media/cb13b57b0580f522b4a606a1d0950299.png",
+        "path": "media/50.png",
         "bytes": 208,
         "sha256": "76939a886790241da94c0c2e99cb512ced5df553a437cc0de6bdea33dfc5068b"
       },
       {
-        "path": "assets/scratch-project/media/798f6bc8c7869e5d8184d11f341cfe3d.png",
+        "path": "media/tri.png",
         "bytes": 208,
         "sha256": "7f25fcaa32b7a2b4382db0fb71823b34c7b910e48dfc4d00b3ed1733da91b2a1"
       },
       {
-        "path": "assets/scratch-project/media/2e80790ea4c715746c2d63fd9fb85f4c.png",
+        "path": "media/noi.png",
         "bytes": 209,
         "sha256": "2509bd2ece66577fb401c83461acaafde1d2fac82f002e861b62e03383544856"
       },
       {
-        "path": "assets/scratch-project/media/4e9047a9a09329785491a2ad838c8ae1.png",
+        "path": "media/125-tri.png",
         "bytes": 225,
         "sha256": "2e0700afe3bc4475ad91e852fb02f1fd22676af3759a8cfb3754c30bafe9c6c4"
       },
       {
-        "path": "assets/scratch-project/media/38b276ecd60e2641ed6efe742c0ffc60.png",
+        "path": "media/25-tri.png",
         "bytes": 224,
         "sha256": "6531193346ada87836dd1b8fdd7edccda5027731cf058b9dc7092b16ba014df7"
       },
       {
-        "path": "assets/scratch-project/media/92fa364eaf495d871fb3ff09a1671b4a.png",
+        "path": "media/50-tri.png",
         "bytes": 224,
         "sha256": "42ab7921b43a417fc7917befb2a7ea9454eb6e9b4d7eef174b47c990407bf966"
       },
       {
-        "path": "assets/scratch-project/media/0b5246fb9df44c0ae7aa5eb7b7dd3d27.png",
+        "path": "media/125-noise.png",
         "bytes": 225,
         "sha256": "1de2dcace42794ca27f046d0f3d761bc51d4e7db9226c6cad79c19a7c41cea3f"
       },
       {
-        "path": "assets/scratch-project/media/fc77b8ac50eaf701fbd3bdc6f60e14b7.png",
+        "path": "media/25-noise.png",
         "bytes": 225,
         "sha256": "bee44194a436746d9b305031d74611a63a2b7ece7e801b257061dae5470f05f1"
       },
       {
-        "path": "assets/scratch-project/media/8b1ba4ba05e9c5ef4d3214dd984b5ed9.png",
+        "path": "media/50-noise.png",
         "bytes": 225,
         "sha256": "bb667601bb88c9a74f662926c295996d31ae0c43ec21c5f08cd2c7905767cd9a"
       },
       {
-        "path": "assets/scratch-project/media/bf8452dab3ad553980c36e4f0054f3a9.png",
+        "path": "media/125-tri-noise.png",
         "bytes": 236,
         "sha256": "8ae00c8bb3c351dccdd0a9570d7e0cf19a299f0454358ff9d84bbee16782aae1"
       },
       {
-        "path": "assets/scratch-project/media/ed19c80f966a4d77f6f976fff05d9d33.png",
+        "path": "media/25-tri-noise.png",
         "bytes": 236,
         "sha256": "5923be7703f07867859c0adf492b2e82d2df5074123d2beb228b5c60373983a3"
       },
       {
-        "path": "assets/scratch-project/media/e455019ef93275a8c50d19734bf57679.png",
+        "path": "media/50-tri-noise.png",
         "bytes": 236,
         "sha256": "70fbd9ecec2c23ea99cf1f3740036c887381f62b3ba22c345be3b8034061a63d"
       },
       {
-        "path": "assets/scratch-project/media/38f04f4385ed52227a6bfece0fb6cb42.png",
+        "path": "media/tri-noise.png",
         "bytes": 225,
         "sha256": "385d786c60fd21bfb61fda3090e3cf55a562547cf56bb71a2bef30d696716cdc"
       },
       {
-        "path": "assets/scratch-project/media/d36f6603ec293d2c2198d3ea05109fe0.png",
+        "path": "media/blank.png",
         "bytes": 128,
         "sha256": "4ea17cbad7a9e28ebc87d386acc13f76e9c66946dd9ef441c81ff991317f134b"
       },
       {
-        "path": "assets/scratch-project/media/d4a4dee0c55de1ec09532a39123906b8.png",
+        "path": "media/turbo-message.png",
         "bytes": 1242,
         "sha256": "48959dd1600221031520341f516257590e1df33413669bafc8d8c507e659e4fb"
       },
       {
-        "path": "assets/scratch-project/media/f43bf8a3347c88e4e1bbe3df4cad8cd7.png",
+        "path": "media/costume1.png",
         "bytes": 133,
         "sha256": "c237f453813efbab34bb7ec8c26b78552a691ef2161946dd72c6e21ba4bb78bb"
       },
       {
-        "path": "assets/scratch-project/media/f3174c71f19b24dfb50bf62b853aa396.png",
+        "path": "media/costume2.png",
         "bytes": 152,
         "sha256": "047917faaf3ae39a3b6786c476474f1590942b3765269126a136cc9b4049b74d"
       },
       {
-        "path": "assets/scratch-project/media/58de3dca3ef98c9731e460c0e24365d7.png",
+        "path": "media/fullplay-hover.png",
         "bytes": 279,
         "sha256": "840f89cbc788e8237cdc95c2c588fd7d699ae6152c72afbe2b94659a184aca06"
       },
       {
-        "path": "assets/scratch-project/media/21adf657e8437b8c4954c366f3be94dd.png",
+        "path": "media/stop-neutral.png",
         "bytes": 315,
         "sha256": "748ac0f32abea75c216d43386e30f07902d86bd8f80de2f1ec5908583a9dff15"
       },
       {
-        "path": "assets/scratch-project/media/d14456669b393a201f12c54f559e79bd.png",
+        "path": "media/stop-hover.png",
         "bytes": 313,
         "sha256": "e86a7c2c4f88f2a5b79515c3f3eea5b13c9af51d3dcb643f06f70146fa0053b5"
       },
       {
-        "path": "assets/scratch-project/media/33cd163995a584ba7afa53e6a439ee0c.png",
+        "path": "media/fullplay-neutral.png",
         "bytes": 278,
         "sha256": "7dd851f436f6446357c8725ca5308018f5655f3650d3bb494b11a5e2a73a201e"
       },
       {
-        "path": "assets/scratch-project/media/6e6411c77efaf139d7f212a63d7b37a6.png",
+        "path": "media/play-hover.png",
         "bytes": 258,
         "sha256": "f207537c4aecb518f0d67c03a707bef20b24920fe6f409067f62942f79baa93f"
       },
       {
-        "path": "assets/scratch-project/media/ade7c55014b220b25494268b7fb19e13.png",
+        "path": "media/play-neutral.png",
         "bytes": 257,
         "sha256": "a646eeefbdb9bac9f0a5778ca9d2443b3ebf2a30f06850ec077005c5b3607519"
       },
       {
-        "path": "assets/scratch-project/media/242aaa89882792e8cad822baa05bf4a1.png",
+        "path": "media/tempo-hover.png",
         "bytes": 290,
         "sha256": "704dc0b0e6a7f7a9ac83954fc820ad81566f35693df99696ff2c4406b803cdb1"
       },
       {
-        "path": "assets/scratch-project/media/92d9535100fabedd239ba803fcaeb638.png",
+        "path": "media/tempo-neutral.png",
         "bytes": 287,
         "sha256": "6859313738f334e8e438b48225e0c54f578b3618abf5aa644f2833620a663325"
       },
       {
-        "path": "assets/scratch-project/media/f2ebb24a1847de8b77f124f89f6e7dd6.png",
+        "path": "media/tmp-l3-0.png",
         "bytes": 186,
         "sha256": "366c9ff53521f921a098aa64c869544fb99231ab837161aa919149410c6a7080"
       },
       {
-        "path": "assets/scratch-project/media/52f6c16ff8e74dfca3e80d2da15e9557.png",
+        "path": "media/tmp-l3-1.png",
         "bytes": 166,
         "sha256": "fb4574e7fe8d6453c1da798865c1b2d69dcd167ccebc63b55cd29190893fce0a"
       },
       {
-        "path": "assets/scratch-project/media/4f74728e3f41ee6f5c2d642dc261edf3.png",
+        "path": "media/tmp-l3-2.png",
         "bytes": 185,
         "sha256": "8dd77aadd7b1b6cf52150332ea9e976b31ab53a8049394039b3aba9c4d519dd5"
       },
       {
-        "path": "assets/scratch-project/media/02cecc2bef719cc0604a676980430a1b.png",
+        "path": "media/tmp-l3-3.png",
         "bytes": 184,
         "sha256": "c45db2086f899a57c4a0cd8417d86613e31891dc9719cd3ed5a4498d8d2c9757"
       },
       {
-        "path": "assets/scratch-project/media/9fb385cacfb7007383ee2ea1d83baaba.png",
+        "path": "media/tmp-l3-4.png",
         "bytes": 167,
         "sha256": "52f27cdfaa7ed1851126537360f12b409db4e8ceb8a6e7eeebb7efa709d2d73a"
       },
       {
-        "path": "assets/scratch-project/media/49ed2c63d1a0971c0c06842350b3c3bb.png",
+        "path": "media/tmp-l3-5.png",
         "bytes": 168,
         "sha256": "9b812c9a9206af8415407fe6c76d1d074d261ccb686aa1cf2d559a844f7d87c3"
       },
       {
-        "path": "assets/scratch-project/media/4407f166e1726f6c30a7565cd26cc454.png",
+        "path": "media/tmp-l3-6.png",
         "bytes": 181,
         "sha256": "facd80d427f06a96fdea81e2e9967de28fc320d7b4d25a65bc9aa691c493325b"
       },
       {
-        "path": "assets/scratch-project/media/7079ab14744923816fd3ba44ee6ebbad.png",
+        "path": "media/tmp-l3-7.png",
         "bytes": 162,
         "sha256": "2d15fe2340f8784a55abfabc6e3d4f64e3d20635d5ab395634ccc15d59898861"
       },
       {
-        "path": "assets/scratch-project/media/bbc16e658b0fa3f52bdd0409e5420051.png",
+        "path": "media/tmp-l3-8.png",
         "bytes": 166,
         "sha256": "38168a6488df6bd8868d26db9a4be38e688bfc56148b35e624cf327449c3d9b7"
       },
       {
-        "path": "assets/scratch-project/media/7c24e04a0900a9159efc4e8a7d01a7a5.png",
+        "path": "media/tmp-l3-9.png",
         "bytes": 180,
         "sha256": "2e83fd357fb10abb911160a74cc2642b66e1d4aea1c442ca6422631108704a9f"
       },
       {
-        "path": "assets/scratch-project/media/290e4bc8188eb6c27523126d74e51c32.png",
+        "path": "media/eraser-neutral.png",
         "bytes": 375,
         "sha256": "d0e8135045923dd52752525fac4263084423453524f692f288c55c2e7129ff32"
       },
       {
-        "path": "assets/scratch-project/media/dd71137a87b1239d574a621fb85122ed.png",
+        "path": "media/eraser-hover.png",
         "bytes": 387,
         "sha256": "1cd882d33e78f3c43b187ba89bc37267dd6faebb703c9f02a5f87d67107c3159"
       },
       {
-        "path": "assets/scratch-project/media/3f725f4bb37b4c9830636ba84032d48f.png",
+        "path": "media/darksquare.png",
         "bytes": 160,
         "sha256": "d955107690959ee17b17041dc3c64773fe0abacd2a9b08e6be9ff0982598a421"
       },
       {
-        "path": "assets/scratch-project/media/b8d9fe872e387d76de43a412ec20e114.png",
+        "path": "media/lightsquare.png",
         "bytes": 160,
         "sha256": "423d07fbbec0e3d49494bef001c3bc3d8dd905e9f5884feef94924052f053274"
       },
       {
-        "path": "assets/scratch-project/media/f72b14d158412e5cb8aadcd8b841a28f.png",
+        "path": "media/sample-hover.png",
         "bytes": 390,
         "sha256": "678dec8378f4133800411b238610704dfa4e4737e76e00093e620f318baa0055"
       },
       {
-        "path": "assets/scratch-project/media/ef0ab35be788eac43520ac006864eccf.png",
+        "path": "media/sample-neutral.png",
         "bytes": 386,
         "sha256": "0494d8971df9a041b3d753d8a903f2922c48aaf03d18ce0e4e57ba7d37782b4f"
       },
       {
-        "path": "assets/scratch-project/media/5c0a604b167e8f30ebe99275c9f1f8e8.png",
+        "path": "media/whole.png",
         "bytes": 414,
         "sha256": "1ea16a851683aa02bbeb268518714049a20d23d7a0354ee17c58a65e55aa69bb"
       },
       {
-        "path": "assets/scratch-project/media/a5cb6dabbaa66ead50dc088bb2c4fd1a.png",
+        "path": "media/help2-page.png",
         "bytes": 444,
         "sha256": "517ca8985ced0459f3f28dbfd3037191249bcf6f966b3649b1bcb567f4be3093"
       },
       {
-        "path": "assets/scratch-project/media/498ccdac2a4a67afa2c6874742aab228.png",
+        "path": "media/loop.png",
         "bytes": 325,
         "sha256": "58001ffcb38a056cd0acc593a71df446ccbe9073be9f68d2465716b60d417d55"
       },
       {
-        "path": "assets/scratch-project/media/b1b106ebe43162d2a086e689a4310acc.png",
+        "path": "media/stop.png",
         "bytes": 228,
         "sha256": "0dde002b49e3eab12a07fdc6f435f4820b7c1f02ee8091ecc2aa9942e569b435"
       },
       {
-        "path": "assets/scratch-project/media/9f5ca93e209a14f44b49996f675e4156.png",
+        "path": "media/0-0.png",
         "bytes": 237,
         "sha256": "e01a1cb4e0c6c19637a542c9e68aa86157a19f56250838178fd46d6e4c5dda23"
       },
       {
-        "path": "assets/scratch-project/media/46957393239198787103437933ada782.png",
+        "path": "media/0-1.png",
         "bytes": 185,
         "sha256": "8bcf328bb5f6e5313a6ae245d9cba6d48c6432545e446bfd13ef2e1a572df9de"
       },
       {
-        "path": "assets/scratch-project/media/b825b3aa9c5daa440933f09933196400.png",
+        "path": "media/0-2.png",
         "bytes": 230,
         "sha256": "29af715f4be6c19f133b0bd54ed067c080aabee3fc25d6a299c1bf95bb74cba9"
       },
       {
-        "path": "assets/scratch-project/media/dfa7d78c7b69145b8c38dc8491304c99.png",
+        "path": "media/0-3.png",
         "bytes": 251,
         "sha256": "4d16158d1d9973ee3560af4ce99ead65cf4abe97564b42f2feb1c65a9117fbb4"
       },
       {
-        "path": "assets/scratch-project/media/21d40450295a39ad6fd9577f6faefc3f.png",
+        "path": "media/0-4.png",
         "bytes": 204,
         "sha256": "de30cb28260340bc8397902bb6c9450a88a19340c7a15f34b4b4477d599ae04a"
       },
       {
-        "path": "assets/scratch-project/media/ead4efdcfc476320c2223512f985d90d.png",
+        "path": "media/0-5.png",
         "bytes": 213,
         "sha256": "24d257df9b802ed6718530ffc46c05dd411c02ac10865387824681a14abfcb6d"
       },
       {
-        "path": "assets/scratch-project/media/bd06100e5246c0394a74f10e07d0bc43.png",
+        "path": "media/0-6.png",
         "bytes": 248,
         "sha256": "6f39bd6d253c6e17368162bd060831186c623f1d4849235a7b4cd3299e5e53ac"
       },
       {
-        "path": "assets/scratch-project/media/a4c250298dd14991d33f2158384bcd2b.png",
+        "path": "media/0-7.png",
         "bytes": 196,
         "sha256": "12c7f508a62490e9f687af7ed6e899c102f0f234894c2fbdb91ed5b14e2fb375"
       },
       {
-        "path": "assets/scratch-project/media/0dff21f7f7fcd0d7525b4b572015bfbc.png",
+        "path": "media/0-8.png",
         "bytes": 233,
         "sha256": "2de0b1339a469592e436a45ab3f326ad6b3824385f87bea8c3165574498c39a1"
       },
       {
-        "path": "assets/scratch-project/media/429118b0b8a4337889f208f60d2a8a30.png",
+        "path": "media/0-9.png",
         "bytes": 250,
         "sha256": "a478f133648b11114c840f5bb48e8f606e5613ab2271161f100baa27c0231aad"
       },
       {
-        "path": "assets/scratch-project/media/fe61a5b3f0717c4159b8f3c5a64bedeb.png",
+        "path": "media/firstpage-hover.png",
         "bytes": 281,
         "sha256": "c8ac5842e4117e22d95d287fca4c74cb12de3bcdc28d03728aa9da886a4199a1"
       },
       {
-        "path": "assets/scratch-project/media/a445e7bb22f045aff21e742e735fe1b5.png",
+        "path": "media/firstpage-neutral.png",
         "bytes": 277,
         "sha256": "719c2044ee8732d6df49a525c0ca6e36d2e7606d15a588150794ad66ce565a91"
       },
       {
-        "path": "assets/scratch-project/media/ee35b288ad9483f3c0a5fd9117ef3fbe.png",
+        "path": "media/lastpage-hover.png",
         "bytes": 273,
         "sha256": "f3b7d812055b95bc3df33fc2e5ac824ad9e5d25a8a5c5940e753c70c6c03de56"
       },
       {
-        "path": "assets/scratch-project/media/b78ffe296f32e811c28d98a49c8fa8bb.png",
+        "path": "media/lastpage-neutral.png",
         "bytes": 268,
         "sha256": "6463107e72ba52ec66222cb39bda880a87b23ae1f2854f0b556c006c74ebed9a"
       },
       {
-        "path": "assets/scratch-project/media/38024cee48d724ac41c826e9ca2aa015.png",
+        "path": "media/prevpage-hover.png",
         "bytes": 250,
         "sha256": "4944986d94a73ee87bb43f84c6b009332ba6c9a68742621df2b062795170c381"
       },
       {
-        "path": "assets/scratch-project/media/cc8cdf1d7e3fa81c4679c234d4946750.png",
+        "path": "media/prevpage-neutral.png",
         "bytes": 248,
         "sha256": "f7640c105a534b0de24523edeb992f1b49e40c80eb0cf0242b399662e4f79156"
       },
       {
-        "path": "assets/scratch-project/media/ba99f057aa5adf81ce2feb60a2b3760d.png",
+        "path": "media/nextpage-hover.png",
         "bytes": 253,
         "sha256": "39f59fd0707e068f99586147d0b57879e140581846fb756d77cc580aec64dcb0"
       },
       {
-        "path": "assets/scratch-project/media/1013debc8e47688cce00122027f2fe0c.png",
+        "path": "media/nextpage-neutral.png",
         "bytes": 243,
         "sha256": "eb30ae0a28069624628e9ab1e0aae199fee4b38666078d0c1c472fe299429b3f"
       },
       {
-        "path": "assets/scratch-project/media/fb4b52cf1deb766427221cca3e016c00.png",
+        "path": "media/x.png",
         "bytes": 324,
         "sha256": "36d84ff700faf0d1d95cca2bd7878d1c26373b7db40d48594eb90c92f3585d35"
       },
       {
-        "path": "assets/scratch-project/media/f5e250886e3bafbbd9bc2398a5e321c5.png",
+        "path": "media/full.png",
         "bytes": 3815,
         "sha256": "d679bff402445cbe5dd5e8470e5137d1fc96242a36a9af4ca5bec37a9c7ea0e7"
       },
       {
-        "path": "assets/scratch-project/media/2c068c1bff447cdf19c746fc4f8daa06.png",
+        "path": "media/wv.png",
         "bytes": 3828,
         "sha256": "8917c64d04a16e03907b49199a91204ccd60bf4418f2c9c40046fdd94a1098a0"
       },
       {
-        "path": "assets/scratch-project/media/a6956d6cb8decc3c7b5bf7339075473e.png",
+        "path": "media/nt.png",
         "bytes": 3825,
         "sha256": "f3358dd0879d79027a559d1ffa1c416b3bd03cc3e1a9261dfd09ec2930db9e96"
       },
       {
-        "path": "assets/scratch-project/media/ebf25c8a462938d054d6834c249fea69.png",
+        "path": "media/both.png",
         "bytes": 3838,
         "sha256": "d7e648131fdbe7a2106f5b592443fad9240417898dc7b4d94cc8affcaf206e48"
       },
       {
-        "path": "assets/scratch-project/media/b7801d9f5482de56710c40e2044e6ba3.png",
+        "path": "media/pb.png",
         "bytes": 3826,
         "sha256": "274571fa3a964f84eeead798d25a4ddce6f847f6e1bd4178c1dd737671df3a5b"
       },
       {
-        "path": "assets/scratch-project/media/e1ce6b08c2de02811bcd56f886b38889.png",
+        "path": "media/cover-page.png",
         "bytes": 3825,
         "sha256": "81cef36c52607152d0a9fb757ff4b10a3f48f447efc25d892896d6b945a553e7"
       },
       {
-        "path": "assets/scratch-project/media/620138bfcebe13de2c3cec4960a63d43.png",
+        "path": "media/more.png",
         "bytes": 3827,
         "sha256": "483f01b35989fe4d8045734b2268e4981ca4d5d9070d5f86c8cb0a81b4b7e9db"
       },
       {
-        "path": "assets/scratch-project/media/afd8e3037024cf4aee0ee4e7e30fdfaa.png",
+        "path": "media/turbo.png",
         "bytes": 4986,
         "sha256": "99ebca86b38c59ea14a65f3dc470e7b7ffe03f3035d070c1b4bb30c0951b500f"
       },
       {
-        "path": "assets/scratch-project/media/1545c2e4f831a253db135d487666fe85.png",
+        "path": "media/help3-1.png",
         "bytes": 8438,
         "sha256": "7282204734498ffb9a06f260f4436ebbcfbbd17ac6b493ac0742c61f6800dc75"
       },
       {
-        "path": "assets/scratch-project/media/97de18b97c4f790d2cafc812ea062dd0.png",
+        "path": "media/help3-2.png",
         "bytes": 20123,
         "sha256": "92fc9b3258d48a50ce1135424155056e14887f8a07840a9b9c7c64001e9e6f39"
       },
       {
-        "path": "assets/scratch-project/media/2f456fdf13eda6d62152b37e7a0e5d66.png",
+        "path": "media/help3-3.png",
         "bytes": 30936,
         "sha256": "50de9aefad73a9a9df9be6c494e43857b549421bfb5ffb8d8a3c0839795bf073"
       },
       {
-        "path": "assets/scratch-project/media/df8fbedcd4ad32a0cc4266cc2d225b48.png",
+        "path": "media/help3-4.png",
         "bytes": 46882,
         "sha256": "caf6e8e55e073ee5e8405fb48b6269e4181ca3409933f6ec8085119d1549c194"
       },
       {
-        "path": "assets/scratch-project/media/97b20b7015c8185231306a61eb1ba937.png",
+        "path": "media/help3-5.png",
         "bytes": 13709,
         "sha256": "ff81f2a59912a13f73a3e90cef6eefa6bc4d3101e6da5d248d4510c1b95a50b5"
       },
       {
-        "path": "assets/scratch-project/media/96b635d45cf10218165dbcab6ecc004c.png",
+        "path": "media/help3-6.png",
         "bytes": 11555,
         "sha256": "a682e23c8482f0a8526980ef9735c436cbaa87f4bc3d3db1b0b386a2188695d0"
       },
       {
-        "path": "assets/scratch-project/media/4a6cf12fc7492fbd5444d27e2334ff80.png",
+        "path": "media/help3-7.png",
         "bytes": 12371,
         "sha256": "05f300eb5e414f1bc2e6dc30920ca89776ab63a343a382eefdb9cc273d599323"
       },
       {
-        "path": "assets/scratch-project/media/d80b09b2181d1af2aa67430d88daec53.png",
+        "path": "media/help3-8.png",
         "bytes": 22933,
         "sha256": "49a9beebc39a11fa977e05d3645f19fd6fb1e2e0536c4db25a45126c6a1b3648"
       },
       {
-        "path": "assets/scratch-project/media/dfc3f707fe6b61105533404d80c0f827.png",
+        "path": "media/help3-9.png",
         "bytes": 22734,
         "sha256": "81e7e45819eb9b69aa33acc39bb14294f10f5f2ab97a04c8a91dec645eec53cf"
       },
       {
-        "path": "assets/scratch-project/media/b51d42f577eaabeee742ee1d801f398c.png",
+        "path": "media/10.png",
         "bytes": 23916,
         "sha256": "034a2e8b6b7ddd176c1ec8e8a212ef3beda2f268e4e2f07d0a8f9f9ee474c56a"
       },
       {
-        "path": "assets/scratch-project/media/cf4d6f756c423af9df01cc204e372b90.png",
+        "path": "media/11.png",
         "bytes": 23029,
         "sha256": "38825afc2d1c1cddb6941a82dfeb204b72872760e2f417fba3263b736aa5f89e"
       },
       {
-        "path": "assets/scratch-project/media/e3c46aaaf486bd09f3d3fb542e5e1f21.png",
+        "path": "media/12.png",
         "bytes": 40460,
         "sha256": "0476062419d1eff476f8769fa69213ad55ef218b635fe84acc946d564d7d33ba"
       },
       {
-        "path": "assets/scratch-project/media/c6ac2b4a2baef7a6c13df40d49ddc119.png",
+        "path": "media/13.png",
         "bytes": 41764,
         "sha256": "312cbac91c615dc9fd0317d97b13bf75aa9cf722d6116a6d146e3f7680ac15f3"
       },
       {
-        "path": "assets/scratch-project/media/21ef481de6638fda9e35850ac044fb86.png",
+        "path": "media/14.png",
         "bytes": 12891,
         "sha256": "dc6595361c6a53130c0c9a57302096e3f625eeecd81dc6e11494535fb4cfce30"
       },
       {
-        "path": "assets/scratch-project/media/3bdd44815b5df3dc29fa3baca7faa0f3.png",
+        "path": "media/next.png",
         "bytes": 453,
         "sha256": "632a34a32d9de1bdb0ac34a1f6d12ed7311446769ffd48f3007237569618b4e6"
       },
       {
-        "path": "assets/scratch-project/media/2f1a8b80e34d5d3ec4c55b841ca59e5c.png",
+        "path": "media/sprite2-play.png",
         "bytes": 625,
         "sha256": "bbf0a0d402f0401815da121f2c3dc655ae99229df2e12ae31a25b9ea5f7a1396"
       },
       {
-        "path": "assets/scratch-project/media/90630ddc9e7f7d72cfc8099a6dcf14f9.png",
+        "path": "media/addpage-hover.png",
         "bytes": 252,
         "sha256": "c5914161bc0d38ea2c7494bf6990bd0298a927676455860aa17551ddc69627c1"
       },
       {
-        "path": "assets/scratch-project/media/19b775937e57593ae1093c56d7f1c79f.png",
+        "path": "media/addpage-neutral.png",
         "bytes": 242,
         "sha256": "3d28bf38fe4e16c3ebc82f54400b335e783935bfea81a3c2dfaf52973f9d5af5"
       },
       {
-        "path": "assets/scratch-project/media/5a07cb68c173334d23e1a8c9ba48a477.png",
+        "path": "media/rmpage-hover.png",
         "bytes": 208,
         "sha256": "3b581f2ddb4078b24fce14d627743d61a876c4a1a20f81d642b08735eda59978"
       },
       {
-        "path": "assets/scratch-project/media/ff48d0c6eb95a08ffc2774fc887ba850.png",
+        "path": "media/rmpage-neutral.png",
         "bytes": 204,
         "sha256": "bec38b1fbf70f35a03084485e8003799f88a82899e2320b76538ad91bffdb851"
       },
       {
-        "path": "assets/scratch-project/media/83fb2f1ef63d4159bc5e1abd204fc1c7.png",
+        "path": "media/get.png",
         "bytes": 392,
         "sha256": "2f80b01484ab2514b43122f884f43bf07da1b4f10d575b8084dfd18ee3ebead9"
       },
       {
-        "path": "assets/scratch-project/media/7a482a6459b460475542d958447a6128.png",
+        "path": "media/import.png",
         "bytes": 436,
         "sha256": "6d6a5566d36f272572939a3af97f978d46a78e22adc4c2a11dde62dbf79a0de6"
       },
       {
-        "path": "assets/scratch-project/media/0f47564f4caba83e0713fac3b9c627ee.png",
+        "path": "media/instructions1-inst1.png",
         "bytes": 59168,
         "sha256": "7761341f2f1201c15487eb9405208557980e70923f0455911471523cb5b193c2"
       },
       {
-        "path": "assets/scratch-project/media/2752f7f7b9bf023ccfaa689834cbb7de.png",
+        "path": "media/instructions1-inst2.png",
         "bytes": 63830,
         "sha256": "eb48e1bdc66edfd075d39b64fbc5eb8d9e5796b27c36687966d657b1b9c21f46"
       },
       {
-        "path": "assets/scratch-project/media/436b24d97b636a80df374216a7589859.png",
+        "path": "media/clickhere-inst1.png",
         "bytes": 35301,
         "sha256": "c161ff11c2dac15b97946597bbde571742e2deb880aef42e66c15a65add05f10"
       },
       {
-        "path": "assets/scratch-project/media/8eb1a2a6e5b04456d2a3a0e774f49c04.png",
+        "path": "media/clickhere-inst2.png",
         "bytes": 1276,
         "sha256": "d988d858512c6f6abd630f79a648f12eec78ea07a6cacc61592fdb6d57e6c2af"
       },
       {
-        "path": "assets/scratch-project/media/9f92db2f98c602f8badb33c895d36364.png",
+        "path": "media/screen-shot-2017-03-25-at-11-14-35-pm.png",
         "bytes": 30848,
         "sha256": "956b64752030b6ad46046c84050f6fe3f473ba550eb8d3001d191c5ce72f1e49"
       },
       {
-        "path": "assets/scratch-project/media/26ad002dad1076598f77cbb6f48b7032.wav",
+        "path": "media/s0sel.wav",
         "bytes": 6448,
         "sha256": "384fff2b66c6952360a875f5fb94de91097648fae040f8f5572aa5343d97a3f2"
       },
       {
-        "path": "assets/scratch-project/media/bf84a33e2f680f8bb52c2a66134ca4a7.wav",
+        "path": "media/s1sel.wav",
         "bytes": 6660,
         "sha256": "0013c6a465eb29512806b9d9d996208aeee08209a067e113e63d130df16a41c8"
       },
       {
-        "path": "assets/scratch-project/media/5c34675d8d9c5ca8519c50577d5cc3b2.wav",
+        "path": "media/s2sel.wav",
         "bytes": 6920,
         "sha256": "8bfbe1651fd4a1ac68906e9e21d1763802bf2b68f7aca248d237a20cd8aa26aa"
       },
       {
-        "path": "assets/scratch-project/media/3e168e1366814b00198d069dc8974308.wav",
+        "path": "media/trisel.wav",
         "bytes": 8660,
         "sha256": "895d7d81fcb9591346dee083cd6f806e402184a79b1a87557595c721b0de2347"
       },
       {
-        "path": "assets/scratch-project/media/757ce952e843d40454d2e99912adb371.wav",
+        "path": "media/noisesel.wav",
         "bytes": 6060,
         "sha256": "fc40aae935b65f02c7f970466da12315cb4e4e240e1d0f55ebfc9bb17b1b38d6"
       },
       {
-        "path": "assets/scratch-project/media/19cc2e1c4c08b7b037933fb0d87aa332.wav",
+        "path": "media/error.wav",
         "bytes": 13232,
         "sha256": "9ddcebb8d0464616612ef430f493aec9b64492da48dda066917d9e68e4b44265"
       },
       {
-        "path": "assets/scratch-project/media/80e54cd6300e6367d270d54b8d70d765.wav",
+        "path": "media/switch.wav",
         "bytes": 2796,
         "sha256": "0338929c0a030a657eed7e1e71917fcf2d811b1c5d998f32ef331d0f0026fcf7"
       },
       {
-        "path": "assets/scratch-project/media/f91a06ad97b1eb2563e5f48ffe72abba.wav",
+        "path": "media/s0-1.wav",
         "bytes": 5932,
         "sha256": "10fc7620d83abba8994077560de27c526aaba1dcfef623c37b70a84d7ce5721b"
       },
       {
-        "path": "assets/scratch-project/media/51fc7ce7fb2e3b9e46491198bc0aa1e1.wav",
+        "path": "media/s0-2.wav",
         "bytes": 5868,
         "sha256": "3f0a43a4da57dbf3627a97876c5f05aeb4d33fabbb58b1dfa84348af75bad51a"
       },
       {
-        "path": "assets/scratch-project/media/807607b3ee3dc9df57d23cb89c90a58b.wav",
+        "path": "media/s0-3.wav",
         "bytes": 5740,
         "sha256": "1080ee8b1f1af19b98b68f6ad0eb09069f1c6c561bba1753128e5f854982c331"
       },
       {
-        "path": "assets/scratch-project/media/feab6ca37b8376a1c6c1239e950b6449.wav",
+        "path": "media/s0-4.wav",
         "bytes": 5868,
         "sha256": "72e4da309d1ceb6fadb0cb0664d5301b5f6561db104ba7d14699da09afcdb83f"
       },
       {
-        "path": "assets/scratch-project/media/b0d5a47849243f2115a5ff6a3ce123e7.wav",
+        "path": "media/s0-5.wav",
         "bytes": 5804,
         "sha256": "9b33a61b5c364acbffd86dfd26d83e924f13e607dc87fc17ce859f28f020a28c"
       },
       {
-        "path": "assets/scratch-project/media/6aab758c16cf869f4a5e1b2f28500214.wav",
+        "path": "media/s0-6.wav",
         "bytes": 5740,
         "sha256": "1708929b80aa35e37e40c3f97396f9f2507a8717a4dabdc3dee634b12c96cad0"
       },
       {
-        "path": "assets/scratch-project/media/1489aef3badbfa2d40884c4799aaf74a.wav",
+        "path": "media/s0-7.wav",
         "bytes": 5996,
         "sha256": "31729b2cc5c357d14539e2d7ad312a279240573a4572bafe537ed595144b713b"
       },
       {
-        "path": "assets/scratch-project/media/d3750bab9460a987fef32a8b83ae417e.wav",
+        "path": "media/s0-8.wav",
         "bytes": 5804,
         "sha256": "a56f23ef89a03287eb4c778589fb5b7c5a5814f9ae20013afbbae44b282b654a"
       },
       {
-        "path": "assets/scratch-project/media/ba31572dd10d47bb6b99c270397ba464.wav",
+        "path": "media/s0-9.wav",
         "bytes": 5804,
         "sha256": "941fd9aeb7b6948f77b6c323085ee5dcb421348d46a29414787b8981e1cf6f15"
       },
       {
-        "path": "assets/scratch-project/media/d6784039d81a95600d96880ab60cd5c6.wav",
+        "path": "media/s0-10.wav",
         "bytes": 5676,
         "sha256": "f656f8462e5eb2daad92d230d2a31e94ca3862110b721f09f81232295f391897"
       },
       {
-        "path": "assets/scratch-project/media/c66fcfa578559de359607e22cc8dc684.wav",
+        "path": "media/s0-11.wav",
         "bytes": 5676,
         "sha256": "6ccb69596605a01b5099bddf3899fdea3f4112ab71c1b3c62105fe88380d9088"
       },
       {
-        "path": "assets/scratch-project/media/e86d9fc0db7ab4079a45aec587b7de1f.wav",
+        "path": "media/s0-12.wav",
         "bytes": 5868,
         "sha256": "9cace836f05585d0123b319a607772bad730b777ea6cd7ec59bcd4ece0b07b7d"
       },
       {
-        "path": "assets/scratch-project/media/9cc99911181367b94cda3c90908175dc.wav",
+        "path": "media/s0-13.wav",
         "bytes": 5676,
         "sha256": "f55480a27c324a2f24beaf355459fca2b56589cb7fadba351e0c4fcef8691a36"
       },
       {
-        "path": "assets/scratch-project/media/8de6aeddd6117342d8c316c655e057cf.wav",
+        "path": "media/s0-14.wav",
         "bytes": 5676,
         "sha256": "ea065b680e3f271c5b15a04a590cb071643edc576874e34a4b893b62be8179be"
       },
       {
-        "path": "assets/scratch-project/media/4670bfe18fdb608d6027888a7588f9c2.wav",
+        "path": "media/s0-15.wav",
         "bytes": 5804,
         "sha256": "01f7a0ee6f8a9d22e6292f90783b5bdd20a448c3f14dddb22495b7d3c9144ecf"
       },
       {
-        "path": "assets/scratch-project/media/1d1cd8719dae8cfd4005642e0d74c0e5.wav",
+        "path": "media/s0-16.wav",
         "bytes": 5868,
         "sha256": "b52a7b8f0ce5ab4b51392fc67993dc28232efe4c859434ca3e6ce8bcfd2f1eda"
       },
       {
-        "path": "assets/scratch-project/media/c052e6f06daee8deea5c7f6641f1bd3f.wav",
+        "path": "media/s0-17.wav",
         "bytes": 5804,
         "sha256": "0378b3df5126bafa0739c92ceb2ae9dc5e5f51e7f6ac72f202007ef8fc362e4f"
       },
       {
-        "path": "assets/scratch-project/media/e861eb87274e136364f8c293c6de165b.wav",
+        "path": "media/s0-18.wav",
         "bytes": 5740,
         "sha256": "9ad313ae2235cd7a81908389364e61364c163aa80c69dcec0cb995cc2f31b657"
       },
       {
-        "path": "assets/scratch-project/media/7b38a725f25e2032fe36e4a1029e2b90.wav",
+        "path": "media/s0-19.wav",
         "bytes": 5676,
         "sha256": "80742595e55095d91e7a8dd004428f11c6ece59f5554acfe788d637323c4cc64"
       },
       {
-        "path": "assets/scratch-project/media/ca4e9b17d170d149cdb7e60fe0500e38.wav",
+        "path": "media/s0-20.wav",
         "bytes": 5740,
         "sha256": "1aac669c53fee4f662197072d7d3c2107c8843c8889a89dc0211a7ae488df40e"
       },
       {
-        "path": "assets/scratch-project/media/278915efaeb811c3ed5bfebce3804ed2.wav",
+        "path": "media/s0-21.wav",
         "bytes": 5740,
         "sha256": "f35481c5f40e14b04271000be642bcdff06ca7cdc25dbda2b43a9f3c34d5ac8e"
       },
       {
-        "path": "assets/scratch-project/media/034911d6f3dfe2d59ce38043bab9a7a8.wav",
+        "path": "media/s0-22.wav",
         "bytes": 5676,
         "sha256": "503bd509c6407bf5f365dff54e5e694205384d3e24a68fa3c9fb64c2873a07f1"
       },
       {
-        "path": "assets/scratch-project/media/e938dbeb9127c6d50b61e6bfe12da58e.wav",
+        "path": "media/s0-23.wav",
         "bytes": 5804,
         "sha256": "a5d51fdec1bcf707b2a1cf9e01fa44bc03aa44150bbf90994df192b0589091c8"
       },
       {
-        "path": "assets/scratch-project/media/85915b55818a4ef33ff2566ed9b6f59b.wav",
+        "path": "media/s0-24.wav",
         "bytes": 5740,
         "sha256": "f0ee826768609a2a587c8804edf7be865c931f67f8391de05afa162de7a40f72"
       },
       {
-        "path": "assets/scratch-project/media/39c1a1ffeee73e36adbb4d0c1ab86a4b.wav",
+        "path": "media/s1-1.wav",
         "bytes": 5996,
         "sha256": "b79bff5190b15a5b54eb3c768cac39dd568bd37905acaefee83a1b3a5f856a00"
       },
       {
-        "path": "assets/scratch-project/media/2f612b61bf77d594c8357a2924f242e9.wav",
+        "path": "media/s1-2.wav",
         "bytes": 6124,
         "sha256": "dcf28de1df923b3b243fd403534b345023064ebfd31d234e8257fd14d73fc895"
       },
       {
-        "path": "assets/scratch-project/media/8d792774cba1874967564cda9772f0c6.wav",
+        "path": "media/s1-3.wav",
         "bytes": 5932,
         "sha256": "61d3a8319b7263cd3e5ede7aa0ac8bb807585fda21230555347f3ce51814e3f8"
       },
       {
-        "path": "assets/scratch-project/media/abca9a4f1a658d48e2c8f9c3ccb8e240.wav",
+        "path": "media/s1-4.wav",
         "bytes": 6060,
         "sha256": "0ba97c87a11a1a4880d3609bfb8644b33320877c117851b107c394dfeec51125"
       },
       {
-        "path": "assets/scratch-project/media/8bb153fb8ed1893a9dc642483996ce62.wav",
+        "path": "media/s1-5.wav",
         "bytes": 6060,
         "sha256": "0f1a13f09b18b945eb8eac9cc3f66230dfb5a957480e604f64fac228f0701cf3"
       },
       {
-        "path": "assets/scratch-project/media/60ccf869578dab2146c9fa60b0aa6d32.wav",
+        "path": "media/s1-6.wav",
         "bytes": 6124,
         "sha256": "90b9863488fe668fcb1a3dfa3afd3740e9b8fb3d98d0f1f53445f4183b6a8afe"
       },
       {
-        "path": "assets/scratch-project/media/1b302f6a7078d61900d8e67baa0052b7.wav",
+        "path": "media/s1-7.wav",
         "bytes": 6124,
         "sha256": "8361552a7b4e9645deb00987c293a82fe64613519ef5a3e7b5f84da7d9da48f3"
       },
       {
-        "path": "assets/scratch-project/media/aed9ad9cac81cb6d4f5214ae53119c32.wav",
+        "path": "media/s1-8.wav",
         "bytes": 5996,
         "sha256": "f5820caa934347eb22cf3812bf62c082114f11f9c5394f65895e48a81b264144"
       },
       {
-        "path": "assets/scratch-project/media/da122bf4f67696d7ae90b20793513f3d.wav",
+        "path": "media/s1-9.wav",
         "bytes": 6060,
         "sha256": "d85fa01f98dcff3437ca39a51842e89f72ca24741d08835109fdf5bcf33101e4"
       },
       {
-        "path": "assets/scratch-project/media/83f43aa8881eb9aeda2663ab595b5465.wav",
+        "path": "media/s1-10.wav",
         "bytes": 5932,
         "sha256": "606c57ddb2ff16533b4a8a5b5833e43e3005c9c939329608433d6503220974ba"
       },
       {
-        "path": "assets/scratch-project/media/cb8c2b42c11e6032f4544d94593ef67b.wav",
+        "path": "media/s1-11.wav",
         "bytes": 5996,
         "sha256": "256c90fbbab96a3cc9e2002ceb0b070c2fa69aaf1b80567855d2fbc0d48924f7"
       },
       {
-        "path": "assets/scratch-project/media/d92f581e5eafa93b119268ea924f1563.wav",
+        "path": "media/s1-12.wav",
         "bytes": 5996,
         "sha256": "780d0a486e586fe81aaf201c90a028f112532fb5ef9aab711b8f1ec5a1a0972b"
       },
       {
-        "path": "assets/scratch-project/media/47ed46fa0e42fe7525ac72f4ee586066.wav",
+        "path": "media/s1-13.wav",
         "bytes": 6060,
         "sha256": "f132a5b28acc62c0bd082d01baaca63c1fd0b9acafbc2168a5eb2c8a1cd62f1f"
       },
       {
-        "path": "assets/scratch-project/media/e33bf7aaa97ac3fcfe80faadad83135b.wav",
+        "path": "media/s1-14.wav",
         "bytes": 6060,
         "sha256": "a5bc2ac3c1df36e4c6b2634a1afe429fc88618c49091f70b5ba84ee194b6e7c0"
       },
       {
-        "path": "assets/scratch-project/media/7b6dd172b38391b3f07ddd4600503769.wav",
+        "path": "media/s1-15.wav",
         "bytes": 5932,
         "sha256": "f7eb7499218b90de01cbc25b119cea85ef92f3e10dbecbee6cf7b9e040fb3993"
       },
       {
-        "path": "assets/scratch-project/media/440d940a3d34e5a8da0372d38a3b6c72.wav",
+        "path": "media/s1-16.wav",
         "bytes": 5932,
         "sha256": "85769e82131403a92968f7718504939f9ad71289a602f334d6c1929474eb0b20"
       },
       {
-        "path": "assets/scratch-project/media/bd2f0d3c38d4e187211ecf963a4030bc.wav",
+        "path": "media/s1-17.wav",
         "bytes": 5932,
         "sha256": "de76d8b663a095be3d934eb46b84cf8aed4af886287301bb2b63128287580a65"
       },
       {
-        "path": "assets/scratch-project/media/f357fc1458d5a6fdda2787e455ad905e.wav",
+        "path": "media/s1-18.wav",
         "bytes": 6060,
         "sha256": "4af4675bdf5a4c2919238cf0312e82e39a305a4ecd71d4ed8a4d2a54b4825bcd"
       },
       {
-        "path": "assets/scratch-project/media/118636a8fa6abe6b9a5cc19b355b30fd.wav",
+        "path": "media/s1-19.wav",
         "bytes": 6060,
         "sha256": "b6aa6455143c367e0fac5c927b741b806c5e088b9cd4c4f9dc0c60469830cfe2"
       },
       {
-        "path": "assets/scratch-project/media/559696e1376b021103cba4759881fead.wav",
+        "path": "media/s1-20.wav",
         "bytes": 5996,
         "sha256": "3e5f75e7505f72e76b7ec8df7ace7a159347cac7977bdbbd8b6155cff8c0e221"
       },
       {
-        "path": "assets/scratch-project/media/4d5344b0743e16b430c33ddb68e27900.wav",
+        "path": "media/s1-21.wav",
         "bytes": 5932,
         "sha256": "306d6fe9509658e9930f9fbca2f687e3669760537c0908ac6b65c66286dd0e62"
       },
       {
-        "path": "assets/scratch-project/media/2846ec9adf97c6871eb9a960c0687745.wav",
+        "path": "media/s1-22.wav",
         "bytes": 5996,
         "sha256": "47d9defbb4d381772d60f8d035b4d234af77c1bd5b6fe4994acf5d2fd05e79e5"
       },
       {
-        "path": "assets/scratch-project/media/c383c1fee1683d9d9d7ed50137044084.wav",
+        "path": "media/s1-23.wav",
         "bytes": 5996,
         "sha256": "e614893d1cc209b2e1e85eb657a644a179d5d3777aec62fd0300d1c21a1b7d76"
       },
       {
-        "path": "assets/scratch-project/media/e5218c3c9cce046f63866d5831444e51.wav",
+        "path": "media/s1-24.wav",
         "bytes": 5996,
         "sha256": "9c189699396b41204626aadada331288b159481ae32af7ae4b88a0329036cde2"
       },
       {
-        "path": "assets/scratch-project/media/d8a230b4827de1d92d4eef8643b2f662.wav",
+        "path": "media/s2-1.wav",
         "bytes": 6316,
         "sha256": "4dfad4b68698213a953c8a337d78b47b050e503a07b5ed2c185a2c3d50fd0e2c"
       },
       {
-        "path": "assets/scratch-project/media/5ba2cc8c3b11ec4f4743f9a93395ae19.wav",
+        "path": "media/s2-2.wav",
         "bytes": 6316,
         "sha256": "1966f875dffb5d2f0c460da3973e716c31a25059d89fb36f2c8fcaa4d6db7e85"
       },
       {
-        "path": "assets/scratch-project/media/75b9b9da40b0750697b299a74c56c622.wav",
+        "path": "media/s2-3.wav",
         "bytes": 6124,
         "sha256": "d7822f988df8af48dfd7dbbaa00f1459145be5299d6a83b0411c666664d92cc8"
       },
       {
-        "path": "assets/scratch-project/media/f788aa1141de7c3941d0d506d3a92d7a.wav",
+        "path": "media/s2-4.wav",
         "bytes": 6252,
         "sha256": "33fe30c92af6c8c7a1d4fad7fdff57533f7a102dafba133a926b8ff5452f1f82"
       },
       {
-        "path": "assets/scratch-project/media/b4458140b962e3c964d4a944e6aae301.wav",
+        "path": "media/s2-5.wav",
         "bytes": 6252,
         "sha256": "fbbfd20f1a23b5915f0a0f4fee8771115cea2c222af2cef0f6898becb8107d5a"
       },
       {
-        "path": "assets/scratch-project/media/7ee17ec6ea248e34fdd70365a702f581.wav",
+        "path": "media/s2-6.wav",
         "bytes": 6252,
         "sha256": "b998125dd4bcb39bf6a3d14fa6880601cddc5c4c3da76e8cfb6fe14ff6700f44"
       },
       {
-        "path": "assets/scratch-project/media/b9a7aaadd6a7426b8d4a81161765fec8.wav",
+        "path": "media/s2-7.wav",
         "bytes": 6252,
         "sha256": "6d9c6bbed61c5bd47a9a768d7ddade5c737ce8477627ade22076734c1f9bb91b"
       },
       {
-        "path": "assets/scratch-project/media/7f4debe7476dd18263a7404af3966031.wav",
+        "path": "media/s2-8.wav",
         "bytes": 6252,
         "sha256": "a0a736df6ef1fb8a167a3ca815c45f8a9509e448e542e95ff4ac415c2b8c5de7"
       },
       {
-        "path": "assets/scratch-project/media/f27eae70e163ae1e0200997ba002f6b7.wav",
+        "path": "media/s2-9.wav",
         "bytes": 6252,
         "sha256": "fa66dbc05fa7fe4125676979141119b368976046152091dac4c773aa5e655b33"
       },
       {
-        "path": "assets/scratch-project/media/0c77dd2159f4803789988d8dee36247a.wav",
+        "path": "media/s2-10.wav",
         "bytes": 6252,
         "sha256": "5c5a76ef0c9f4caa3ca0ceced6b5ab3b0ec4c09d2d33bcc520c716e4446d8f3f"
       },
       {
-        "path": "assets/scratch-project/media/50150098334203995cb5abb90d4faaec.wav",
+        "path": "media/s2-11.wav",
         "bytes": 6252,
         "sha256": "5278cd343ade12fe45ded517e4bfa25fbb6cf75c81db76771fa753031c5a19ea"
       },
       {
-        "path": "assets/scratch-project/media/17366c5b4b185e9ac859854b33be9e18.wav",
+        "path": "media/s2-12.wav",
         "bytes": 6252,
         "sha256": "0740065f7ea63a00e6f949b49136763076a29411a334b497c484067b1b2d4857"
       },
       {
-        "path": "assets/scratch-project/media/ccf09545d53c3189ade32f96feafc842.wav",
+        "path": "media/s2-13.wav",
         "bytes": 6252,
         "sha256": "67a82b30c515979b02bec24e8c8478580d93eb66557587a7e339e0ec34dd2478"
       },
       {
-        "path": "assets/scratch-project/media/23e9501f1546a4680b245023c04a201a.wav",
+        "path": "media/s2-14.wav",
         "bytes": 6252,
         "sha256": "3846fa28e8dd93590a75ca1282c03a416b3ea74a1f08cb139b3fdf5a0c7df1e3"
       },
       {
-        "path": "assets/scratch-project/media/068e727e883cfd73ca1e9ae88facf2ff.wav",
+        "path": "media/s2-15.wav",
         "bytes": 6188,
         "sha256": "cd3b5511deb1b81f4a442baa288402ed7e9aa8e12086355f883f1bd5f3aa35ab"
       },
       {
-        "path": "assets/scratch-project/media/ef6c4220b792cf9dd449154bfbe25ad8.wav",
+        "path": "media/s2-16.wav",
         "bytes": 6252,
         "sha256": "da244c8c32b40f19c2182b776495a0bd278f61dffc77276d900f4faa064a7540"
       },
       {
-        "path": "assets/scratch-project/media/f8b14e6cdd971a19b156a5fed717df9a.wav",
+        "path": "media/s2-17.wav",
         "bytes": 6188,
         "sha256": "ae3548b381def9fbd53210ab833dc704a1944bd5625e5360be5868ad7eb27e35"
       },
       {
-        "path": "assets/scratch-project/media/9ed1e4d053214208af0456ac95cf8be1.wav",
+        "path": "media/s2-18.wav",
         "bytes": 6188,
         "sha256": "93e8f4c9025238b5ddac37dcd0e019e7353ca79cc7313f65d80763cb17694233"
       },
       {
-        "path": "assets/scratch-project/media/5ee04ff4bc13adbd9b5f7b3657051eb5.wav",
+        "path": "media/s2-19.wav",
         "bytes": 6252,
         "sha256": "132dcff95d17ec6ebe932554ab3c99e5a696c2ffe809f60646ce8065f611d09e"
       },
       {
-        "path": "assets/scratch-project/media/694eeaface0192c66f3eaac19b2d92e3.wav",
+        "path": "media/s2-20.wav",
         "bytes": 6188,
         "sha256": "c7e126d3f5dfb83fc4e4e6a7df6984128929643c65226f85f780d9b065b17fe4"
       },
       {
-        "path": "assets/scratch-project/media/439a85b751aeb447768b30850d4b5db7.wav",
+        "path": "media/s2-21.wav",
         "bytes": 6252,
         "sha256": "e54cbdcf0c6fcfde9fb7db2ca8d2a38234d474b909404da651c46d8aac5a84b0"
       },
       {
-        "path": "assets/scratch-project/media/1ecf1ad4ae3143415919ffabd5a9e035.wav",
+        "path": "media/s2-22.wav",
         "bytes": 6252,
         "sha256": "aad25198ef764e50cc6e4e164b815df3092ebc9d2621fd6c7bb8e609b5d00a92"
       },
       {
-        "path": "assets/scratch-project/media/7424184499b01e7f8796effdb98f549b.wav",
+        "path": "media/s2-23.wav",
         "bytes": 6188,
         "sha256": "bc5e1ce6d35f8363a8bd2c51833d3c3f5b57c837e090331406e964115be007ab"
       },
       {
-        "path": "assets/scratch-project/media/19419a10b95f9e07edd8c5a3f620d493.wav",
+        "path": "media/s2-24.wav",
         "bytes": 6188,
         "sha256": "6a285ad4be7f5ccdfd23bbfa8538b2176574f3c3475eff552c6bf0c8f6b5e4ef"
       },
       {
-        "path": "assets/scratch-project/media/a498f092cf2accea0392559e1061c8b2.wav",
+        "path": "media/tri1.wav",
         "bytes": 4972,
         "sha256": "d9b5ce08629c54181fbc4e59affc3e1a61ff0d034cc41252095af981513304a5"
       },
       {
-        "path": "assets/scratch-project/media/b13dba6df55723f4569068fa20c6e381.wav",
+        "path": "media/tri2.wav",
         "bytes": 4908,
         "sha256": "e3d6e0294bba689aa9bfb3b1761cc30ebec9007d9503bc558c1dcde11484f0f5"
       },
       {
-        "path": "assets/scratch-project/media/b4c0e3da1a76996430f3271f07e0756d.wav",
+        "path": "media/tri3.wav",
         "bytes": 4972,
         "sha256": "e3083927c2db601eb5cc7c790d34c6aac4476c0f4bf289f8b8266314623ab4cd"
       },
       {
-        "path": "assets/scratch-project/media/acc88342f0956674b7b8a1752ae0c0b7.wav",
+        "path": "media/tri4.wav",
         "bytes": 4972,
         "sha256": "ea5626166443385632f3cb3a3f2d10bdb5dfcde4e78720e0b3e2fb8f366ed241"
       },
       {
-        "path": "assets/scratch-project/media/4638778eab2f26612a89d6ea05fd4a9d.wav",
+        "path": "media/tri5.wav",
         "bytes": 4972,
         "sha256": "20ca6e5c0dfddc70518c8d0da3386bea852dd2471d9a9a0ca580214b695b8170"
       },
       {
-        "path": "assets/scratch-project/media/e93e4bc6fc84efa55536dc3f4e0a0f13.wav",
+        "path": "media/tri6.wav",
         "bytes": 4972,
         "sha256": "bbec3662d778588b14164cecc87c651777ef8c063c3adf1c18b9418b4c2c95a1"
       },
       {
-        "path": "assets/scratch-project/media/10d54836fb9c4d855f962c9e61492ad3.wav",
+        "path": "media/tri7.wav",
         "bytes": 4972,
         "sha256": "6cab7a51e93597d2f731b3aee55a5decbba5806369831f936c7915fc782c90df"
       },
       {
-        "path": "assets/scratch-project/media/f2c389466fa1b8cc916c91aafb98fd45.wav",
+        "path": "media/tri8.wav",
         "bytes": 4972,
         "sha256": "d65ba53b85f92227e10793d723edd75df6ec3fff7078ef596fdbe9ce025f9dae"
       },
       {
-        "path": "assets/scratch-project/media/04a6e4719fd15286edea6703ed837c2e.wav",
+        "path": "media/tri9.wav",
         "bytes": 4972,
         "sha256": "c197c4ab79ef19e54a1119bc7cea5ac5ed1c4738ebb4f98c521c3becbf8147de"
       },
       {
-        "path": "assets/scratch-project/media/bfd5f3c1c4b87080bb994e1d7e46b5fe.wav",
+        "path": "media/tri10.wav",
         "bytes": 4972,
         "sha256": "b5799c770cf2e8505eee1fe2641bc644dfc0c145b0189ab66ecfe578c115855d"
       },
       {
-        "path": "assets/scratch-project/media/b097e3a20205eab5714870441cacc12e.wav",
+        "path": "media/tri11.wav",
         "bytes": 5036,
         "sha256": "8f2ebe3612a35bc210161006e35d9892397b2265bf41fd51406d5350ecd785c4"
       },
       {
-        "path": "assets/scratch-project/media/571f417b9e4e833988e60a7ba04256a1.wav",
+        "path": "media/tri12.wav",
         "bytes": 4972,
         "sha256": "4c300b1a2f427f4f265bdc6a35f22080ae64af431d162083ec2ab294a30306da"
       },
       {
-        "path": "assets/scratch-project/media/58c3ab60fce560e00f5b34bcf691a112.wav",
+        "path": "media/tri13.wav",
         "bytes": 5036,
         "sha256": "ff7188de7a12132e9aa0bc12e226aa962fc2d472a6cc5e4bd680ec1bea7614a1"
       },
       {
-        "path": "assets/scratch-project/media/01c682541d4b3a7df863b6016323c9e7.wav",
+        "path": "media/tri14.wav",
         "bytes": 4972,
         "sha256": "31a73f8b47b193458973b9072eb121a8a6dec39f0f9fabceea3371725bf83320"
       },
       {
-        "path": "assets/scratch-project/media/407450b864490274951db1f24b5f7c03.wav",
+        "path": "media/tri15.wav",
         "bytes": 4972,
         "sha256": "5f31838fe1df233cd5591c6f4cec6c008dcbc54a8356fb479f9c41681982c120"
       },
       {
-        "path": "assets/scratch-project/media/b46cef1be1b44abd4bdf7d4dfc210670.wav",
+        "path": "media/tri16.wav",
         "bytes": 5036,
         "sha256": "544da64016fa301f66d735af6b8743bfcb14597970431a3fca28415dec40ba72"
       },
       {
-        "path": "assets/scratch-project/media/ef0993c88b44d9150c87ab4f7c10bb4b.wav",
+        "path": "media/tri17.wav",
         "bytes": 4972,
         "sha256": "d5bbff566ffff84f766466e01b84a4345f9cc217ac50d15435a2aeaa4f0e5b4c"
       },
       {
-        "path": "assets/scratch-project/media/5c588637173cfcc5ab0b315cd60c0136.wav",
+        "path": "media/tri18.wav",
         "bytes": 4972,
         "sha256": "40bb1e36b0164d7d6df48de3cffc3a38f898c852ddb431808615f5e233ffcfa5"
       },
       {
-        "path": "assets/scratch-project/media/c8489c1909dbd0dd4d70bd008879b84f.wav",
+        "path": "media/tri19.wav",
         "bytes": 4972,
         "sha256": "293fd08fce35c081708a07a0687e4b7d361f8e5c571786c4ce773c99b4c9d867"
       },
       {
-        "path": "assets/scratch-project/media/bfac183111804a572aff624b6d1f706b.wav",
+        "path": "media/tri20.wav",
         "bytes": 4972,
         "sha256": "21f138b736d5b9ed4a4a1b30b733dbb8d6087e1e536bc7e1d9c4d48cc9a1b166"
       },
       {
-        "path": "assets/scratch-project/media/605aef213b0d193bcff629da92809cd0.wav",
+        "path": "media/tri21.wav",
         "bytes": 4972,
         "sha256": "72cff796e86f729949fa5d0e14b67464b495d471cc2ae019d8c6cf03ca22262b"
       },
       {
-        "path": "assets/scratch-project/media/ca82ba270ef9f2fb4eeea1a071129a88.wav",
+        "path": "media/tri22.wav",
         "bytes": 4972,
         "sha256": "3a7bf19c71b87d720f6c5746999cb7e6eeaf2c45a75742828d19cba0c919a3d8"
       },
       {
-        "path": "assets/scratch-project/media/ac53923c4e75127b0fdf11054230f859.wav",
+        "path": "media/tri23.wav",
         "bytes": 4972,
         "sha256": "13e45ea162cf653d9f32a52de3b0bb300d808de7f6baa62e111eeed4fe6a4337"
       },
       {
-        "path": "assets/scratch-project/media/9fd05a2eae979d0101921fe7e880fd93.wav",
+        "path": "media/tri24.wav",
         "bytes": 4972,
         "sha256": "cff5ecfeea0610378ed28728ac2c45b8ee345981cf79f0509b6be8ce501390af"
       },
       {
-        "path": "assets/scratch-project/media/a9efa7bc724e3dd27823fa8f3b80ac4d.wav",
+        "path": "media/playhead-noise1.wav",
         "bytes": 6132,
         "sha256": "3278d8fcb937e20d6e8b38166fbe2330526bcf6d83e959aafb5dc0f5dd3a999a"
       },
       {
-        "path": "assets/scratch-project/media/7b96da3ebb806ffb008099b61d4f00f0.wav",
+        "path": "media/playhead-noise2.wav",
         "bytes": 6021,
         "sha256": "89c36d2908703ab79c3f93583cb459c5e6d755959a43b504b976f4d0e896e581"
       },
       {
-        "path": "assets/scratch-project/media/382035aa467a887d19fecfcef59a7532.wav",
+        "path": "media/playhead-noise3.wav",
         "bytes": 6077,
         "sha256": "b48b8a52d487e46d50f1bc3cd297c494848868e707ac1dbc489a86cb46a0b91d"
       },
       {
-        "path": "assets/scratch-project/media/f4bf37fe4a4d29b55a0eb2d855d1b7df.wav",
+        "path": "media/playhead-noise4.wav",
         "bytes": 6180,
         "sha256": "18addaaa7aa9426a0b558a5925f2814b8486308862bafb070874721cc839a215"
       },
       {
-        "path": "assets/scratch-project/media/80edd9fad100f6e18b2e00b83323bd05.wav",
+        "path": "media/playhead-noise5.wav",
         "bytes": 6149,
         "sha256": "86cbd526f5c08f8503dcf8543245f236d74b858410d1e18813b57453610d3a45"
       },
       {
-        "path": "assets/scratch-project/media/a4fe8aac8dc967d0ad50a18ecf6956c0.wav",
+        "path": "media/playhead-noise6.wav",
         "bytes": 6165,
         "sha256": "09a582bc3ab75774bb460fa2e229d14d506d65d300e8b063fd912efbbd690c03"
       },
       {
-        "path": "assets/scratch-project/media/401fca0a8f37473b58c35d856b8be96f.wav",
+        "path": "media/playhead-noise7.wav",
         "bytes": 6093,
         "sha256": "d9dbfab9f791dccd769c212c853cf79c6b27271f7c7d856e09383a127224f1cd"
       },
       {
-        "path": "assets/scratch-project/media/351b633357d6a54f4082886879acc4ce.wav",
+        "path": "media/playhead-noise8.wav",
         "bytes": 6149,
         "sha256": "abee4546572e183fbb3e1d68e15bc12af4baca5e947c35b0b6f46fafcff080e8"
       },
       {
-        "path": "assets/scratch-project/media/e90f4b5059bc5712fc9d81f725435127.wav",
+        "path": "media/playhead-noise9.wav",
         "bytes": 6165,
         "sha256": "9a8a25ad87aec83e11eeb0e2170dad1266c328a1f8a31e84e3a5c450988aa5a3"
       },
       {
-        "path": "assets/scratch-project/media/853319393d6407a8e52ac2655a2a3d0f.wav",
+        "path": "media/playhead-noise10.wav",
         "bytes": 6132,
         "sha256": "f46a4a3bb479d6fa4c0835fa6a069d6a32c6963f8ae2555f2e5b53f60ee6e606"
       },
       {
-        "path": "assets/scratch-project/media/bd4d28a7d585831b8d576d1a78c623b2.wav",
+        "path": "media/playhead-noise11.wav",
         "bytes": 6173,
         "sha256": "d7cb12eb39d38864cfb533dc66efdbd66786092fd896a506a6c022681efe91bb"
       },
       {
-        "path": "assets/scratch-project/media/e8c00da928dc5cc19d9e24d7ce16ac09.wav",
+        "path": "media/playhead-noise12.wav",
         "bytes": 6173,
         "sha256": "e20094f7546fed1a321bb699277075ae5bb039a201c015d1be55fa1f9f77635c"
       },
       {
-        "path": "assets/scratch-project/media/11d462efd4a4f40d3afde03aed2e6934.wav",
+        "path": "media/playhead-noise13.wav",
         "bytes": 6165,
         "sha256": "4eb0b82dfc057277948f95294afba2f5fb9fe13a4a45b39dfd3039864b3add14"
       },
       {
-        "path": "assets/scratch-project/media/c0a6ba65b93ecd86b86591b120d8966f.wav",
+        "path": "media/playhead-noise14.wav",
         "bytes": 6197,
         "sha256": "43bd17e1fc425406efa0e6e7d61371ebf25a7219d39bdf41a67c53ee4babb20d"
       },
       {
-        "path": "assets/scratch-project/media/91da4d69c4228f94c038ef1f4abb32f9.wav",
+        "path": "media/playhead-noise15.wav",
         "bytes": 6240,
         "sha256": "646a8178bbe064ea3ec3168f94cd168792c11d188846be9058c7c157b4364cda"
       },
       {
-        "path": "assets/scratch-project/media/0e4e05653f41af281c212cec00932ea3.wav",
+        "path": "media/playhead-noise16.wav",
         "bytes": 6353,
         "sha256": "f064ea02d77f31238d13e17c4e6d9843b5cc55a3b435b6a6136353b14e7d527f"
       },
       {
-        "path": "assets/scratch-project/media/73653c69200d80066e64fd4e1ef79f05.wav",
+        "path": "media/silent.wav",
         "bytes": 108,
         "sha256": "4e63510b439a853d01941b8624307359a66b3517a59bcce6428ac94b100c8352"
       },
       {
-        "path": "assets/scratch-project/media/68797144e81bd1fbf4f9876d5c5aba53.wav",
+        "path": "media/note-noise1.wav",
         "bytes": 6132,
         "sha256": "0fab42a5bca7beab3e4a0d30d96a6fdbf1c3e650f18ba3d10a1a918b166de0f1"
       },
       {
-        "path": "assets/scratch-project/media/aa97b22e99aefd551b5f0fa98119df05.wav",
+        "path": "media/note-noise2.wav",
         "bytes": 6020,
         "sha256": "1b5629b7c7abb634c52ccd51748473a785a267f0867dc7eae9e835e8120f8fa4"
       },
       {
-        "path": "assets/scratch-project/media/65189eaa8e3cc6040e4dbcd518f6e39b.wav",
+        "path": "media/note-noise3.wav",
         "bytes": 6076,
         "sha256": "f5f80ef8e019bee21e21aab4200190756083a2b51d0b423255d277f3e6c0f831"
       },
       {
-        "path": "assets/scratch-project/media/ad73b846630622d9952072f0e03a6d7e.wav",
+        "path": "media/note-noise4.wav",
         "bytes": 6180,
         "sha256": "b63b2dfb13ca1b2a23637de8d691aaaa6fe2d48c0e99eef59e88dfcfbd7f4823"
       },
       {
-        "path": "assets/scratch-project/media/07ced69e2d5c648e904206da7f8f8077.wav",
+        "path": "media/note-noise5.wav",
         "bytes": 6148,
         "sha256": "26ab4abe4eb0c83bf2ff7f9b879725498c6a60cc718d2e1ed5e63cd388ad29d8"
       },
       {
-        "path": "assets/scratch-project/media/76f530692551b843679dd274b59a2eb0.wav",
+        "path": "media/note-noise6.wav",
         "bytes": 6164,
         "sha256": "bd35f13401b8bc975650d8c90833019587b0b80ae931e2a4ae4d2d171feee9f0"
       },
       {
-        "path": "assets/scratch-project/media/4833231d14cd5e04dfedf082770fd297.wav",
+        "path": "media/note-noise7.wav",
         "bytes": 6092,
         "sha256": "d9b5e83f5d4452ec11c3330b2c289200f210c669c2146582049259085c6f8635"
       },
       {
-        "path": "assets/scratch-project/media/9b3fa68eb64b66756f62ae1fde02a2db.wav",
+        "path": "media/note-noise8.wav",
         "bytes": 6148,
         "sha256": "1a5d19aa3399c4416f001418eaac423b909898adc1aee068710608c0561de675"
       },
       {
-        "path": "assets/scratch-project/media/3d4c11b16dfa9d6940ab81b0474ff8b4.wav",
+        "path": "media/note-noise9.wav",
         "bytes": 6164,
         "sha256": "76f679043adf254a87d83a4c06d24b8cd76c77440aabb2e100246171f0b65ea3"
       },
       {
-        "path": "assets/scratch-project/media/315e78748e60e2da5f903d2ef64161e5.wav",
+        "path": "media/note-noise10.wav",
         "bytes": 6132,
         "sha256": "46a10a1eac347bc9a2ad7efc036d6f6afcbbf316903a955da87dc1146b343b66"
       },
       {
-        "path": "assets/scratch-project/media/dd69342ce50c4f512900ae1b4d402275.wav",
+        "path": "media/note-noise11.wav",
         "bytes": 6172,
         "sha256": "c871b2c3766b38384832197055064636452f8cd6a7e07d1f7dd2074be85d0e0a"
       },
       {
-        "path": "assets/scratch-project/media/f191d6b72e24e48fb87b23cc4e5ebcb9.wav",
+        "path": "media/note-noise12.wav",
         "bytes": 6172,
         "sha256": "efb464a2030b8f59855e7e575040b785752a8f60ae28f5673cc258e7754a3624"
       },
       {
-        "path": "assets/scratch-project/media/3dcec67017a7b010ce2403886a2121f9.wav",
+        "path": "media/note-noise13.wav",
         "bytes": 6164,
         "sha256": "cbaf32b6c01707c43c4f8fe01eb1c59ba8d98db8a43902a99ec04e6f447d016f"
       },
       {
-        "path": "assets/scratch-project/media/ef8f1f88b3d9b2699eae3de9d704c27d.wav",
+        "path": "media/note-noise14.wav",
         "bytes": 6196,
         "sha256": "136f706f113886374e153f29f035aa32da0dc72587f269d9a47fb163445d73e1"
       },
       {
-        "path": "assets/scratch-project/media/c08a2d1693fe43371236c8603b42c89c.wav",
+        "path": "media/note-noise15.wav",
         "bytes": 6240,
         "sha256": "013610f71dec7d5d3e8ee841dd82e75c69f28e2984769695a928d8ae3b2788ae"
       },
       {
-        "path": "assets/scratch-project/media/7aa59fb26c118753adb4fb289220d993.wav",
+        "path": "media/note-noise16.wav",
         "bytes": 6352,
         "sha256": "988f10fb91e63e16164db21d450bcebcb253ae8396887bf05120a558fd5a9f33"
       },
       {
-        "path": "assets/scratch-project/media/2c130cf26425e93002126f5f0192b18d.wav",
+        "path": "media/note-erase.wav",
         "bytes": 4556,
         "sha256": "b03393631706f09284ca1e3a9a5391bc5f817ac7494a507c491a6aed6795cb02"
       },
       {
-        "path": "assets/scratch-project/media/a8766388c56a838d533e943377fb75c9.wav",
+        "path": "media/eraser-erase.wav",
         "bytes": 4556,
         "sha256": "a3fdd71e836cf21f3b8f7e293df85fe71dbe8daf129cdf536d97ca7fcbe1b75b"
       },
       {
-        "path": "assets/scratch-project/media/5a58a6e1d9ca6874b0f1c7d8a0c6c4d3.wav",
+        "path": "media/s0scale.wav",
         "bytes": 60852,
         "sha256": "0a7e14102b0b7f3c2a8a6eea35c11c0d407dd3dfc1e7b0b93bfa692e68ec5832"
       },
       {
-        "path": "assets/scratch-project/media/d6b7495bb0c389824a1a863d070b2217.wav",
+        "path": "media/s1scale.wav",
         "bytes": 60996,
         "sha256": "782d3005a8595c5434deeb2564ca0ba26a0ef4567de59b083e35d2ebe321954c"
       },
       {
-        "path": "assets/scratch-project/media/fcba37ed0765024db11a582376b2959b.wav",
+        "path": "media/s2scale.wav",
         "bytes": 61388,
         "sha256": "a4b39f3f0e3685ec9129b1355b57cea66625300fd2c2fc76165fa40bf5016bb0"
       },
       {
-        "path": "assets/scratch-project/media/9c8fafd653dd05e00740787dc4f1545d.wav",
+        "path": "media/triscale.wav",
         "bytes": 58220,
         "sha256": "098cc4bd247c959561a0f13035380b6ee5915122049acfac9a81bf0ed29f8c0a"
       },
       {
-        "path": "assets/scratch-project/media/cebda2daec7dddbd43312ee9edcad91f.wav",
+        "path": "media/noisescale.wav",
         "bytes": 118200,
         "sha256": "8ed0f003412708efa300d51d6990126c2006f42a935c2ec053994716258fda20"
       },
       {
-        "path": "assets/scratch-project/media/83a9787d4cb6f3b7632b4ddfebf74367.wav",
+        "path": "media/pop.wav",
         "bytes": 560,
         "sha256": "fb8c18242813d8763cccf5f6077daf44b672d0088f5d3688cca29d621b4959cc"
       }
-    ]
-  },
-  "sampleBank": {
-    "fileCount": 61,
-    "drumCount": 18,
-    "instrumentCount": 43,
-    "files": [
-      {
-        "moduleId": 119,
-        "path": "assets/samples/drums/1-snare.mp3",
-        "bytes": 5112,
-        "sha256": "9a196b793863d2cb265e5ed4f3cc41db99cafc58d957adcfe84ff692488d0515"
-      },
-      {
-        "moduleId": 120,
-        "path": "assets/samples/drums/2-bass-drum.mp3",
-        "bytes": 1877,
-        "sha256": "db8218d2431ac7ef5b56964538471a21a408a543b10eaade5b8bec03bdcbfe32"
-      },
-      {
-        "moduleId": 121,
-        "path": "assets/samples/drums/3-side-stick.mp3",
-        "bytes": 3408,
-        "sha256": "f563e5b58003dbfd144ef76a46f96dcd1f8791ee12b64d78f03ad4e5c2f391a2"
-      },
-      {
-        "moduleId": 122,
-        "path": "assets/samples/drums/4-crash-cymbal.mp3",
-        "bytes": 53609,
-        "sha256": "3147860410f83b8a2ed92f7cfd83e10c3ebed898537962750912e1a9adea8e88"
-      },
-      {
-        "moduleId": 123,
-        "path": "assets/samples/drums/5-open-hi-hat.mp3",
-        "bytes": 5998,
-        "sha256": "1219e34dcd6e106eb2bdea5de1d2c971f6d619d8c3124f1776c3ee053991855b"
-      },
-      {
-        "moduleId": 124,
-        "path": "assets/samples/drums/6-closed-hi-hat.mp3",
-        "bytes": 2555,
-        "sha256": "48d2ec6f90cf469c5f28ec545af5830a4260082a75ce6a27fa2b28e0db84713e"
-      },
-      {
-        "moduleId": 125,
-        "path": "assets/samples/drums/7-tambourine.mp3",
-        "bytes": 4434,
-        "sha256": "012c323edbf9b6d4c81c2e63f29e6b7c64b5d5fc993f6cfa345fb243ad8fdf44"
-      },
-      {
-        "moduleId": 126,
-        "path": "assets/samples/drums/8-hand-clap.mp3",
-        "bytes": 2582,
-        "sha256": "1db7568a75d924aa05927b2e3474be49b2829a57f616bfe6c44b18a3e3fff82d"
-      },
-      {
-        "moduleId": 127,
-        "path": "assets/samples/drums/9-claves.mp3",
-        "bytes": 2973,
-        "sha256": "4147c8897bf5ef8ea936f49331005f66d752a82a997b97b076967c40b741f14d"
-      },
-      {
-        "moduleId": 128,
-        "path": "assets/samples/drums/10-wood-block.mp3",
-        "bytes": 3676,
-        "sha256": "67d6a6fe2ebce8cbadbdd5d548a5ced6335f9034ea395cd6b8f6f765f200e524"
-      },
-      {
-        "moduleId": 129,
-        "path": "assets/samples/drums/11-cowbell.mp3",
-        "bytes": 2688,
-        "sha256": "7f16eec7d97f2e3ed32edc0a6a08e983fd2e14deb4aebc7e432c0f8ad93ecadc"
-      },
-      {
-        "moduleId": 130,
-        "path": "assets/samples/drums/12-triangle.mp3",
-        "bytes": 10455,
-        "sha256": "8b4039a81b67afb8342c0020f23d17b8336de129df30d9c2706331a73ce96417"
-      },
-      {
-        "moduleId": 131,
-        "path": "assets/samples/drums/13-bongo.mp3",
-        "bytes": 5269,
-        "sha256": "21ed8b8b7bb39104757e4419fc70cf2253dd117fddb50d2ded494fb9971dce3b"
-      },
-      {
-        "moduleId": 132,
-        "path": "assets/samples/drums/14-conga.mp3",
-        "bytes": 3808,
-        "sha256": "262c2a3563d0c748b67147ffce6fbb6a806edcfbf1ee4f1e358882e7fd410877"
-      },
-      {
-        "moduleId": 133,
-        "path": "assets/samples/drums/15-cabasa.mp3",
-        "bytes": 2041,
-        "sha256": "1b55755a81def628d5d4153c0606686ae2bcdde64706aa4af2ade3f56ed6ccc5"
-      },
-      {
-        "moduleId": 134,
-        "path": "assets/samples/drums/16-guiro.mp3",
-        "bytes": 4905,
-        "sha256": "15425361b0b9885d348d5087e516fdf7e9df155509083b0621187ed3a22963be"
-      },
-      {
-        "moduleId": 135,
-        "path": "assets/samples/drums/17-vibraslap.mp3",
-        "bytes": 17089,
-        "sha256": "85a781f7e3cba077ff961caa4c04f7859b1413ba43165cbccb96c6f204c77dee"
-      },
-      {
-        "moduleId": 136,
-        "path": "assets/samples/drums/18-cuica.mp3",
-        "bytes": 3257,
-        "sha256": "4a0aa09ebdac75d9cd8ee85adc8e0dcfdfec4d55308f6271750077db0fe77629"
-      },
-      {
-        "moduleId": 137,
-        "path": "assets/samples/instruments/1-piano/24.mp3",
-        "bytes": 75617,
-        "sha256": "f0553cac8b27c10405887502f9583b9e391c8c34a2fddac96a755bc67a25e400"
-      },
-      {
-        "moduleId": 138,
-        "path": "assets/samples/instruments/1-piano/36.mp3",
-        "bytes": 80416,
-        "sha256": "5318818707f3350a69022777b050b7b5f57d8107ea6f730c722f9507b2f67585"
-      },
-      {
-        "moduleId": 139,
-        "path": "assets/samples/instruments/1-piano/48.mp3",
-        "bytes": 58811,
-        "sha256": "b54d281e14be994cde5521791db06c249370aec575aba4fd067cff001382cb80"
-      },
-      {
-        "moduleId": 140,
-        "path": "assets/samples/instruments/1-piano/60.mp3",
-        "bytes": 57227,
-        "sha256": "852b56f96c5d16ef33e25331d85f9b4a53b7451c5f00d76a4d9b1584cee5312a"
-      },
-      {
-        "moduleId": 141,
-        "path": "assets/samples/instruments/1-piano/72.mp3",
-        "bytes": 46418,
-        "sha256": "8371c4c3d83c264def21f9d5302d59f3939777c647fe7596089b16aaf8e52014"
-      },
-      {
-        "moduleId": 142,
-        "path": "assets/samples/instruments/1-piano/84.mp3",
-        "bytes": 30729,
-        "sha256": "ec2862bbe6ff7a6c9f03f223d42e62d2ffe397c6984fe57f9c01d6ed025e5e78"
-      },
-      {
-        "moduleId": 143,
-        "path": "assets/samples/instruments/1-piano/96.mp3",
-        "bytes": 25596,
-        "sha256": "32fc998cb87da15c4e32fd04743ecbaeb78e700159d2245a3b1c56b3c0887a32"
-      },
-      {
-        "moduleId": 144,
-        "path": "assets/samples/instruments/1-piano/108.mp3",
-        "bytes": 9852,
-        "sha256": "6b950012316d384afb404a471324a6e15c0a89442f1ada6ba3984f0cf590dfbf"
-      },
-      {
-        "moduleId": 145,
-        "path": "assets/samples/instruments/2-electric-piano/60.mp3",
-        "bytes": 23858,
-        "sha256": "f76b9025bf727c3120abece4c9fcb31db3e99702a0cfc7089488e0d2d6013b70"
-      },
-      {
-        "moduleId": 146,
-        "path": "assets/samples/instruments/3-organ/60.mp3",
-        "bytes": 26939,
-        "sha256": "a7d6e0f30c1731a62fdb913fb504af7e45e526a7beb8a33b16362ddf323c7630"
-      },
-      {
-        "moduleId": 147,
-        "path": "assets/samples/instruments/4-guitar/60.mp3",
-        "bytes": 26857,
-        "sha256": "0f50f96605817905fc60e1d607be0ff54ba2f09b89cd3815a6af99ee432c49a9"
-      },
-      {
-        "moduleId": 148,
-        "path": "assets/samples/instruments/5-electric-guitar/60.mp3",
-        "bytes": 24649,
-        "sha256": "11569780c2f365fc4957fcff4214359f5315b661428c7d78e7558c21bf1f1724"
-      },
-      {
-        "moduleId": 149,
-        "path": "assets/samples/instruments/6-bass/36.mp3",
-        "bytes": 19738,
-        "sha256": "11e2352364a63c6a6cf1534d8763bd80fd99222f5edcc70a8ecce2b73bdf55d5"
-      },
-      {
-        "moduleId": 150,
-        "path": "assets/samples/instruments/6-bass/48.mp3",
-        "bytes": 23175,
-        "sha256": "36ffba825e743d097032f119c8382cbd390ea78123d7c713dabb1aa816b9629f"
-      },
-      {
-        "moduleId": 151,
-        "path": "assets/samples/instruments/7-pizzicato/60.mp3",
-        "bytes": 15102,
-        "sha256": "2d216e46fc0d5e6ef07fdaebf41554a40d5abfb7dd941f93d3b5871a8fbc45fd"
-      },
-      {
-        "moduleId": 152,
-        "path": "assets/samples/instruments/8-cello/36.mp3",
-        "bytes": 25512,
-        "sha256": "f2f8c225b4c9a3e48e45c1c204b37421cd4bb1c73f4ff2b69c90a18a37093eb1"
-      },
-      {
-        "moduleId": 153,
-        "path": "assets/samples/instruments/8-cello/48.mp3",
-        "bytes": 36240,
-        "sha256": "87d0a833c85262a59fc983c783461b386b393bcb9e0d17cc752255b6cd9632e2"
-      },
-      {
-        "moduleId": 154,
-        "path": "assets/samples/instruments/8-cello/60.mp3",
-        "bytes": 28848,
-        "sha256": "2e90d51c9970d5cd7604ba7f594b7c44808f74c7166a55b43af8904060cef841"
-      },
-      {
-        "moduleId": 155,
-        "path": "assets/samples/instruments/9-trombone/36.mp3",
-        "bytes": 28495,
-        "sha256": "6afbf9ffd8278efe21b23760f09109ebb276d025a03e04edec9e14dec7f8fa1c"
-      },
-      {
-        "moduleId": 156,
-        "path": "assets/samples/instruments/9-trombone/48.mp3",
-        "bytes": 28545,
-        "sha256": "fc6df03907c28869574ab62373d060a94c8dd62adb46f0ab86246a35b3b83d75"
-      },
-      {
-        "moduleId": 157,
-        "path": "assets/samples/instruments/9-trombone/60.mp3",
-        "bytes": 27147,
-        "sha256": "c371fa897001f1c8a2c72308acd3c8cc035c224077a6902ed35a66567bb737d4"
-      },
-      {
-        "moduleId": 158,
-        "path": "assets/samples/instruments/10-clarinet/48.mp3",
-        "bytes": 29950,
-        "sha256": "c67ea02f87c4c2e71edb4fd8239c34ec37055c56da86d791145c8bf682c11ddc"
-      },
-      {
-        "moduleId": 159,
-        "path": "assets/samples/instruments/10-clarinet/60.mp3",
-        "bytes": 33369,
-        "sha256": "ff3e234c8464b1c7bf00f25d4adf48414ca0121e313d563cd3bd5df236de42ad"
-      },
-      {
-        "moduleId": 160,
-        "path": "assets/samples/instruments/11-saxophone/36.mp3",
-        "bytes": 24649,
-        "sha256": "2eefd1e3f4f4b97f654fb8e3ffebd29bcafab38578bc6b00e32c6ac4e6941f05"
-      },
-      {
-        "moduleId": 161,
-        "path": "assets/samples/instruments/11-saxophone/60.mp3",
-        "bytes": 24649,
-        "sha256": "225c55e8c1c14a77f71af82efaf5d5dbc08650d014afbdfd737fa54c30536d85"
-      },
-      {
-        "moduleId": 162,
-        "path": "assets/samples/instruments/11-saxophone/84.mp3",
-        "bytes": 24649,
-        "sha256": "c351708fd39e3a6b082672f350fb4a5899459da035d29e0f5f037fa8af318304"
-      },
-      {
-        "moduleId": 163,
-        "path": "assets/samples/instruments/12-flute/60.mp3",
-        "bytes": 45669,
-        "sha256": "e62df6045fa780902a8441bb255b8ec6df6d4822ef7ccfa5e3eead78671e6955"
-      },
-      {
-        "moduleId": 164,
-        "path": "assets/samples/instruments/12-flute/72.mp3",
-        "bytes": 33812,
-        "sha256": "621efb62743148b0562ea2b58be9800523aee017321ac8db11a5c22320d17233"
-      },
-      {
-        "moduleId": 165,
-        "path": "assets/samples/instruments/13-wooden-flute/60.mp3",
-        "bytes": 34383,
-        "sha256": "8e2c04c3604ba6be5a2699ac189b2aa1104496e3c80911209f9e8365a71f766a"
-      },
-      {
-        "moduleId": 166,
-        "path": "assets/samples/instruments/13-wooden-flute/72.mp3",
-        "bytes": 36776,
-        "sha256": "9cb85e6d50d1ef2d8319679c9a9b5e764d9125e4fee2fc0d095e569085a53b26"
-      },
-      {
-        "moduleId": 167,
-        "path": "assets/samples/instruments/14-bassoon/36.mp3",
-        "bytes": 28433,
-        "sha256": "4d2395e114f95760eeb1ac2aa4cdc1a1833e7918f7fa4769b9e17b7a5f7a18bd"
-      },
-      {
-        "moduleId": 168,
-        "path": "assets/samples/instruments/14-bassoon/48.mp3",
-        "bytes": 27567,
-        "sha256": "18c38adac98f8b9d33721d158690e3e9d89321ea80cf8f7f125c7d44303a5cb6"
-      },
-      {
-        "moduleId": 169,
-        "path": "assets/samples/instruments/14-bassoon/60.mp3",
-        "bytes": 28049,
-        "sha256": "9a03c085c7c8433b454b4e0fd8766c1222aa1899842fbcd248dece1563a93467"
-      },
-      {
-        "moduleId": 170,
-        "path": "assets/samples/instruments/15-choir/48.mp3",
-        "bytes": 32402,
-        "sha256": "23cfb9ff287bcc8cc0adda7602805fb21a75e4df008754c233cd9cc7aeceddad"
-      },
-      {
-        "moduleId": 171,
-        "path": "assets/samples/instruments/15-choir/60.mp3",
-        "bytes": 31410,
-        "sha256": "184161cf9660a2c349b2b2765d2a2a0b0939812bbdf4615a1fb3a4cabcc8c538"
-      },
-      {
-        "moduleId": 172,
-        "path": "assets/samples/instruments/15-choir/72.mp3",
-        "bytes": 29022,
-        "sha256": "a7a3d8311e8b6f3e235660687423613c78ae856cda279c03f82d543438378011"
-      },
-      {
-        "moduleId": 173,
-        "path": "assets/samples/instruments/16-vibraphone/60.mp3",
-        "bytes": 22265,
-        "sha256": "0778febbf85ee1449b47042478ec16cd3456fbb8799ca1fc1c5817627c280ac3"
-      },
-      {
-        "moduleId": 174,
-        "path": "assets/samples/instruments/16-vibraphone/72.mp3",
-        "bytes": 23547,
-        "sha256": "4d72cd46b1b6b982961c07fa5b97bee17d04dff764edfb6209ec323484c4c1d7"
-      },
-      {
-        "moduleId": 175,
-        "path": "assets/samples/instruments/17-music-box/60.mp3",
-        "bytes": 30465,
-        "sha256": "33c2354b2713f552712a54c3eeaa8366654a6c660be44c9775d7f46f9ed20664"
-      },
-      {
-        "moduleId": 176,
-        "path": "assets/samples/instruments/18-steel-drum/60.mp3",
-        "bytes": 28015,
-        "sha256": "8ff87d762a611fda1eff5b7abda2711c1679470292497107109b6ee52b3fbe60"
-      },
-      {
-        "moduleId": 177,
-        "path": "assets/samples/instruments/19-marimba/60.mp3",
-        "bytes": 5229,
-        "sha256": "9b6e5f2c55fb4bdc0acdbf9e5fb38bb43db23bbc9b4dd0d0352741ae3924e6f6"
-      },
-      {
-        "moduleId": 178,
-        "path": "assets/samples/instruments/20-synth-lead/60.mp3",
-        "bytes": 60288,
-        "sha256": "4a9c6af011be1272a9c5c792237e29375d63f8c559139f6da4338510774507af"
-      },
-      {
-        "moduleId": 179,
-        "path": "assets/samples/instruments/21-synth-pad/60.mp3",
-        "bytes": 33916,
-        "sha256": "3c9e82829e7a193a590c45203ea08d9e0a4d3e54e81bf1e27957f5e02f4e4302"
-      }
-    ]
+    ],
+    "mediaDirectory": "media"
   }
 }

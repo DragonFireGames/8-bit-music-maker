@@ -89,7 +89,7 @@ async function loadProjectAssets(){
   scratchProject=await response.json();
   const stageTarget=scratchProject.targets.find(target=>target.isStage);
   const stageCostume=stageTarget.costumes[stageTarget.currentCostume||0];
-  backgroundImage=await loadImage("./assets/scratch-project/media/"+stageCostume.md5ext);
+  backgroundImage=await loadImage("./media/"+stageCostume.md5ext);
   sprites=scratchProject.targets
     .filter(target=>!target.isStage)
     .map(target=>({target,costumeIndex:target.currentCostume||0,visible:target.visible!==false}))
@@ -99,7 +99,7 @@ async function loadProjectAssets(){
     for(const costume of sprite.target.costumes)costumeFiles.add(costume.md5ext);
   }
   await Promise.all([...costumeFiles].map(async costumeFile=>{
-    const image=await loadImage("./assets/scratch-project/media/"+costumeFile);
+    const image=await loadImage("./media/"+costumeFile);
     spriteImages.set(costumeFile,image);
   }));
   const noteTarget=scratchProject.targets.find(target=>target.name==="note");
@@ -148,7 +148,9 @@ function drawNotes(){
 
 function drawPlayhead(){
   if(!isPlaying)return;
-  const image=spriteImages.get("a85b5a9419f71b3c2b2f4c62a2719c16.png");
+  const playhead=getSprite("playhead");
+  const costume=playhead?.target.costumes.find(item=>item.name==="playhead");
+  const image=costume?imageForCostume(costume):null;
   if(!image)return;
   const cellWidth=GRID_WIDTH/GRID_COLUMNS;
   const x=GRID_LEFT+playStep*cellWidth;
@@ -377,7 +379,7 @@ async function playCell(row,column,value){
   for(const source of sources){
     const prefix=SOURCE_SOUND_PREFIX[source];
     const file=getSoundFile(prefix+"-"+sampleNumber);
-    if(file)playSound("./assets/scratch-project/media/"+file);
+    if(file)playSound("./media/"+file);
   }
 }
 
