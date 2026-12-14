@@ -931,7 +931,7 @@ export class MusicMaker {
         loop:this.state.loop,
         pages:this.state.pages
       });
-      if (!song.pages.some(page=>page.some(value=>value!==0))) {
+      if (!song.pages.some(page=>page.some(value=>NOTE_INFO[value]?.includes("1")))) {
         this.audio.playEffect("error.wav",0.5);
         this.setSpriteMessage("get","Place some notes first.",4000);
         return;
