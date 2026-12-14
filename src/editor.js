@@ -139,7 +139,10 @@ export class MusicMaker {
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
+    this.state.mouseDown=false;
+    this.state.pointerDown=false;
     this.state.erasing=false;
+    this.historyTransaction=null;
     this.lastPreviewRow=null;
     this.lastErasedIndex=-1;
     this.restoreEraserSprite();
@@ -643,6 +646,7 @@ export class MusicMaker {
   }
 
   onWindowBlur() {
+    this.commitHistoryTransaction();
     this.state.keysDown.clear();
     this.state.mouseDown=false;
     this.state.pointerDown=false;
@@ -894,6 +898,7 @@ export class MusicMaker {
   startPlayback(mode) {
     if (this.state.playingMode || !this.state.pages.length) return;
     this.audio.startFromGesture();
+    this.commitHistoryTransaction();
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
@@ -1146,6 +1151,7 @@ export class MusicMaker {
 
   openHelp() {
     this.stopPlayback();
+    this.commitHistoryTransaction();
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
     this.state.eraserHasEnteredGrid=false;
