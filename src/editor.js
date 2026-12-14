@@ -1178,10 +1178,10 @@ export class MusicMaker {
       const requestedName=window.prompt("Name both exported files (without the .wav or .json extension):",song.name);
       if (requestedName===null) return;
       const fileName=requestedName.trim()
-        .replace(/[<>:"/\\|?*\\u0000-\\u001f]/g,"-")
-        .replace(/\\s+/g," ")
+        .replace(/[<>:"/\\|?*\u0000-\u001f]/g,"-")
+        .replace(/\s+/g," ")
         .replace(/[. ]+$/g,"")
-        .replace(/\\.(?:wav|mp3|json)$/i,"")
+        .replace(/\.(?:wav|mp3|json)$/i,"")
         .slice(0,120);
       if (!fileName) {
         this.audio.playEffect("error.wav",0.5);
