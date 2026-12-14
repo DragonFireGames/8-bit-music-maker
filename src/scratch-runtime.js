@@ -33,6 +33,12 @@ export class ScratchRuntime {
     this.broadcastHistory=[];
     this.stamps=[];
     this.imagePixelCache=new Map();
+    this.collisionSurface=document.createElement("canvas");
+    this.collisionSurface.width=STAGE_WIDTH;
+    this.collisionSurface.height=STAGE_HEIGHT;
+    this.collisionContext=this.collisionSurface.getContext("2d",{willReadFrequently:true});
+    this.collisionCache=new Map();
+    this.renderVersion=0;
     this.visibleLists=new Set();
     this.monitors=new Map();
     this.keysDown=new Set();
@@ -888,27 +894,54 @@ export class ScratchRuntime {
     return Boolean(first&&second&&first.left<second.right&&first.right>second.left&&first.top<second.bottom&&first.bottom>second.top);
   }
 
+  getUnderlayPixels(target) {
+    const cached=this.collisionCache.get(target.name);
+    if(cached&&cached.version===this.renderVersion)return cached.pixels;
+    const context=this.collisionContext;
+    const stage=this.targets.find(item=>item.isStage);
+    const backdrop=this.getCostumeImage(stage);
+    context.save();
+    context.setTransform(1,0,0,1,0,0);
+    context.globalAlpha=1;
+    context.clearRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
+    if(backdrop)context.drawImage(backdrop,0,0,STAGE_WIDTH,STAGE_HEIGHT);
+    for(const stamp of this.stamps) {
+      this.drawSpriteState(stamp.target,stamp.costumeIndex,stamp.x,stamp.y,stamp.size,stamp.direction,stamp.ghost,context);
+    }
+    const ordered=this.targets.filter(item=>!item.isStage&&item!==target).sort((a,b)=>a.layer-b.layer);
+    for(const other of ordered)this.drawSprite(other,context);
+    context.restore();
+    const pixels=context.getImageData(0,0,STAGE_WIDTH,STAGE_HEIGHT);
+    this.collisionCache.set(target.name,{version:this.renderVersion,pixels});
+    return pixels;
+  }
+
   isTouchingColor(target,color) {
-    const bounds=this.getSpriteBounds(target);
-    if(!bounds||!target.visible)return false;
-    const samples=[
-      [(bounds.left+bounds.right)/2,(bounds.top+bounds.bottom)/2],
-      [bounds.left+2,(bounds.top+bounds.bottom)/2],
-      [bounds.right-2,(bounds.top+bounds.bottom)/2],
-      [(bounds.left+bounds.right)/2,bounds.top+2],
-      [(bounds.left+bounds.right)/2,bounds.bottom-2]
-    ];
+    if(!target.visible)return false;
     const expected=this.parseColor(color);
-    if(!expected)return false;
-    for(const [x,y] of samples) {
-      const pixelX=Math.floor(x),pixelY=Math.floor(y);
-      if(pixelX<0||pixelY<0||pixelX>=STAGE_WIDTH||pixelY>=STAGE_HEIGHT)continue;
-      const pixel=this.context.getImageData(pixelX,pixelY,1,1).data;
-      if(Math.abs(pixel[0]-expected[0])<16&&Math.abs(pixel[1]-expected[1])<16&&Math.abs(pixel[2]-expected[2])<16)return true;
+    const image=this.getCostumeImage(target);
+    const costume=target.costumes[target.costumeIndex];
+    if(!expected||!image||!costume)return false;
+    const underlay=this.getUnderlayPixels(target).data;
+    const spritePixels=this.getImagePixels(image);
+    const transform=this.getTransform(target);
+    const cosine=Math.cos(transform.angle),sine=Math.sin(transform.angle);
+    const scale=transform.scale;
+    for(let sourceY=0;sourceY<image.height;sourceY++) {
+      for(let sourceX=0;sourceX<image.width;sourceX++) {
+        const sourceOffset=(sourceY*spritePixels.width+sourceX)*4;
+        if(spritePixels.data[sourceOffset+3]<=16)continue;
+        const localX=(sourceX-costume.rotationCenterX)*scale;
+        const localY=(sourceY-costume.rotationCenterY)*scale;
+        const worldX=Math.floor(transform.centerX+localX*cosine-localY*sine);
+        const worldY=Math.floor(transform.centerY+localX*sine+localY*cosine);
+        if(worldX<0||worldY<0||worldX>=STAGE_WIDTH||worldY>=STAGE_HEIGHT)continue;
+        const underlayOffset=(worldY*STAGE_WIDTH+worldX)*4;
+        if(Math.abs(underlay[underlayOffset]-expected[0])<16&&Math.abs(underlay[underlayOffset+1]-expected[1])<16&&Math.abs(underlay[underlayOffset+2]-expected[2])<16)return true;
+      }
     }
     return false;
   }
-
   parseColor(value) {
     const text=String(value??"").trim();
     const match=/^#([0-9a-f]{6})$/i.exec(text);
@@ -938,14 +971,14 @@ export class ScratchRuntime {
     });
   }
 
-  drawSpriteState(target,costumeIndex,x,y,size,direction,ghost) {
+  drawSpriteState(target,costumeIndex,x,y,size,direction,ghost,drawingContext=this.context) {
     const image=this.getCostumeImage(target,costumeIndex);
     const costume=target.costumes[costumeIndex];
     if(!image||!costume)return;
     const centerX=(x+240)*STAGE_SCALE;
     const centerY=(180-y)*STAGE_SCALE;
     const angle=(90-direction)*Math.PI/180;
-    const context=this.context;
+    const context=drawingContext;
     context.save();
     context.translate(centerX,centerY);
     context.rotate(angle);
@@ -955,9 +988,9 @@ export class ScratchRuntime {
     context.restore();
   }
 
-  drawSprite(target) {
+  drawSprite(target,drawingContext=this.context) {
     if(!target.visible)return;
-    this.drawSpriteState(target,target.costumeIndex,target.x,target.y,target.size,target.direction,target.effects.ghost||0);
+    this.drawSpriteState(target,target.costumeIndex,target.x,target.y,target.size,target.direction,target.effects.ghost||0,drawingContext);
   }
 
   drawSpeechBubble(target) {
@@ -1049,5 +1082,6 @@ export class ScratchRuntime {
     for(const target of ordered)this.drawSpeechBubble(target);
     this.drawMonitors();
     context.restore();
+    this.renderVersion+=1;
   }
 }
