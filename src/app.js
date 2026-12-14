@@ -8,7 +8,6 @@ const GRID_WIDTH=512;
 const GRID_HEIGHT=384;
 const WAVEFORMS=["12.5%","25%","50%","triangle","noise"];
 const WAVEFORM_COSTUMES=["12.5%","25%","50%","triangle","noise"];
-const NOTE_COSTUME_NAMES=["125","25","50","tri","noi","125-tri","25-tri","50-tri","125-noise","25-noise","50-noise","125-tri-noise","25-tri-noise","50-tri-noise","tri-noise","blank"];
 const NOTE_SOURCE_SETS=[
   [],["pulse125"],["pulse25"],["pulse50"],["triangle"],["noise"],
   ["pulse125","triangle"],["pulse25","triangle"],["pulse50","triangle"],
@@ -41,13 +40,10 @@ let isPlaying=false;
 let isPlayingAll=false;
 let playStep=0;
 let playTimer=null;
-let playStartedAt=0;
 let pages=[createPage()];
 let pointerDown=false;
 let lastPaintedCell="";
-let statusMessage="";
 
-let tempoDigits=[1,5,0];
 
 function createPage(){
   return Array.from({length:GRID_ROWS},()=>Array(GRID_COLUMNS).fill(0));
@@ -68,7 +64,6 @@ function setCostume(sprite,name){
 }
 
 function setStatus(message,duration=1800){
-  statusMessage=message;
   canvas.title=message;
   if(duration>1800)setTimeout(()=>{if(canvas.title===message)canvas.title="8-Bit Music Maker";},duration);
 }
@@ -101,10 +96,10 @@ async function loadProjectAssets(){
   for(const sprite of sprites){
     for(const costume of sprite.target.costumes)costumeFiles.add(costume.md5ext);
   }
-  for(const costumeFile of costumeFiles){
+  await Promise.all([...costumeFiles].map(async costumeFile=>{
     const image=await loadImage("./assets/scratch-project/media/"+costumeFile);
     spriteImages.set(costumeFile,image);
-  }
+  }));
   const noteTarget=scratchProject.targets.find(target=>target.name==="note");
   noteImages=noteTarget.costumes.map(costume=>imageForCostume(costume));
   draw();
@@ -198,7 +193,6 @@ function updatePlaybackSprites(){
 
 function updateTempoDigits(){
   const digits=String(Math.round(bpm)).padStart(3,"0").slice(-3).split("");
-  tempoDigits=digits.map(Number);
   ["tmp l3","tmp l2","tmp l1"].forEach((name,index)=>{
     const sprite=getSprite(name);
     if(sprite)setCostume(sprite,digits[index]);
