@@ -85,9 +85,9 @@ export class MusicMaker {
   initializeSongFileInput() {
     const fileInput = document.createElement("input");
     fileInput.type = "file";
-    fileInput.accept = ".json,application/json";
+    fileInput.accept = ".8bmm,.json,application/json";
     fileInput.hidden = true;
-    fileInput.setAttribute("aria-label","Import 8-Bit Music Maker JSON song");
+    fileInput.setAttribute("aria-label","Import 8-Bit Music Maker song");
     fileInput.addEventListener("change",() => {
       const file = fileInput.files?.[0];
       fileInput.value = "";
@@ -1176,7 +1176,7 @@ export class MusicMaker {
         return;
       }
 
-      const requestedName=window.prompt("Name both exported files (without the .wav or .json extension):",song.name);
+      const requestedName=window.prompt("Name both exported files (without the .wav or .8bmm extension):",song.name);
       if (requestedName===null) return;
       const fileName=requestedName.trim()
         .replace(/[<>:"/\\|?*\u0000-\u001f]/g,"-")
@@ -1196,9 +1196,9 @@ export class MusicMaker {
       const wavBlob=await this.audio.renderSong(song);
       const jsonBlob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
       this.downloadBlob(wavBlob,fileName+".wav");
-      this.downloadBlob(jsonBlob,fileName+".json");
+      this.downloadBlob(jsonBlob,fileName+".8bmm");
       this.audio.playEffect("pop.wav",0.5);
-      this.setSpriteMessage("get",`Exported ${fileName}.wav and ${fileName}.json.`,5000);
+      this.setSpriteMessage("get",`Exported ${fileName}.wav and ${fileName}.8bmm.`,5000);
     } catch (error) {
       this.reportError(error,"get");
     } finally {
@@ -1221,7 +1221,7 @@ export class MusicMaker {
   openSongImport() {
     if (this.state.playingMode || this.state.erasing) return;
     if (!this.songFileInput) {
-      this.setSpriteMessage("import","The JSON file picker is unavailable.",5000);
+      this.setSpriteMessage("import","The song file picker is unavailable.",5000);
       return;
     }
     this.songFileInput.value="";
@@ -1237,7 +1237,7 @@ export class MusicMaker {
       } catch (error) {
         throw new Error(`The selected file is not valid JSON: ${error.message}`);
       }
-      const fallbackName=file.name.replace(/\.json$/i,"").replace(/[-_]+/g," ");
+      const fallbackName=file.name.replace(/\.(?:8bmm|json)$/i,"").replace(/[-_]+/g," ");
       const song=normalizeSong(parsed,fallbackName);
       this.applySong(song);
       this.audio.playEffect("pop.wav",0.5);
