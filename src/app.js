@@ -153,7 +153,7 @@ async function playStep(step) {
 async function startPlayback() {
   if (isPlaying) return;
   try {
-    await audioEngine.initialize();
+    await audioEngine.initialize(true);
     isPlaying = true;
     elements.playButton.textContent = "Ⅱ";
     elements.playButton.setAttribute("aria-label", "Pause");
