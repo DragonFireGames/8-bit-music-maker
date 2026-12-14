@@ -1,6 +1,6 @@
-# JSON song format
+# 8BMM song format
 
-The 8-Bit Music Maker uses a versioned JSON format for exported songs, imported songs, and bundled samples.
+The 8-Bit Music Maker exports songs with the `.8bmm` extension. The file contents are versioned JSON, so they remain human-readable and can be edited with a text editor. The importer also accepts legacy `.json` song files. Bundled samples remain JSON files.
 
 ## Example
 
