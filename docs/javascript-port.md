@@ -15,7 +15,7 @@ The application is a direct canvas-based port of the original Scratch project, n
 - Add and combine waveform layers in a note cell; erase notes with the original eraser control.
 - Navigate, add, and remove pages.
 - Play the current page or all pages, with loop and tempo controls.
-- Load the eight original sample-song groups from the recovered Scratch project data.
+- Load the four original sample-song groups from the recovered Scratch project data.
 - Export the current project as JSON with Ctrl/Cmd+S, copy its JSON project code with the original Get Code button, and import JSON project code with the original Import Code button.
 - Import a JSON file with Ctrl/Cmd+O.
 
