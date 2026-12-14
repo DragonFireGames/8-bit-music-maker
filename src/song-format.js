@@ -21,7 +21,8 @@ export const NOTE_INFO = [
   "10011",
   "01011",
   "00111",
-  "00011"
+  "00011",
+  "00000"
 ];
 
 export function createEmptyPage() {
