@@ -445,15 +445,16 @@ function loadExampleSong(){
   const exampleList=scratchProject.targets.find(target=>target.isStage).lists;
   const examples=Object.values(exampleList).find(list=>list[0]==="example songs")?.[1]||[];
   const pointers=Object.values(exampleList).find(list=>list[0]==="example song pointers")?.[1]||[];
-  const answer=window.prompt("Choose an original sample song (1–"+pointers.length+"):");
-  if(answer===null)return;
+  const songCount=Math.floor(pointers.length/2);
+  const answer=window.prompt("Load which sample song? (Enter a number from 1-"+songCount+", leave blank to cancel)");
+  if(answer===null||answer.trim()==="")return;
   const songNumber=Number(answer);
-  if(!Number.isInteger(songNumber)||songNumber<1||songNumber>pointers.length){
+  if(!Number.isInteger(songNumber)||songNumber<1||songNumber>songCount){
     setStatus("INVALID SAMPLE SONG NUMBER",3500);
     return;
   }
-  const start=Number(pointers[songNumber-1])-1;
-  const end=songNumber<pointers.length?Number(pointers[songNumber])-1:examples.length;
+  const start=Number(pointers[(songNumber-1)*2])-1;
+  const end=Number(pointers[(songNumber-1)*2+1]);
   const songPages=examples.slice(start,end).map((encodedPage,pageIndex)=>{
     const values=encodedPage.trim().split(/\\s+/).map(value=>Number.parseInt(value,10));
     if(values.length!==GRID_ROWS*GRID_COLUMNS||values.some(value=>!Number.isInteger(value)||value<0||value>15)){
@@ -464,7 +465,11 @@ function loadExampleSong(){
   if(!songPages.length)throw new Error("The selected original sample song has no pages.");
   pages=songPages;
   currentPage=0;
+  const tempoValues=Object.values(exampleList).find(list=>list[0]==="example song tempos")?.[1]||[];
+  const tempoValue=tempoValues[songNumber-1];
+  if(tempoValue!==undefined)bpm=Math.max(30,Math.min(300,Math.floor(Number(tempoValue)/10)||150));
   stopPlayback();
+  updateTempoDigits();
   updatePageDigits();
   draw();
   setStatus("SAMPLE SONG "+songNumber+" LOADED");
