@@ -1,6 +1,6 @@
 const STAGE_WIDTH=960;
 const STAGE_HEIGHT=720;
-const GRID_COLUMNS=24;
+const GRID_COLUMNS=32;
 const GRID_ROWS=24;
 const GRID_LEFT=400;
 const GRID_TOP=108;
@@ -46,7 +46,7 @@ let pages=[createPage()];
 let pointerDown=false;
 let lastPaintedCell="";
 let statusMessage="";
-let statusUntil=0;
+
 let tempoDigits=[1,5,0];
 
 function createPage(){
@@ -69,8 +69,8 @@ function setCostume(sprite,name){
 
 function setStatus(message,duration=1800){
   statusMessage=message;
-  statusUntil=performance.now()+duration;
-  draw();
+  canvas.title=message;
+  if(duration>1800)setTimeout(()=>{if(canvas.title===message)canvas.title="8-Bit Music Maker";},duration);
 }
 
 function imageForCostume(costume){
@@ -154,21 +154,8 @@ function drawPlayhead(){
   const image=spriteImages.get("a85b5a9419f71b3c2b2f4c62a2719c16.png");
   if(!image)return;
   const cellWidth=GRID_WIDTH/GRID_COLUMNS;
-  const x=GRID_LEFT+playStep*cellWidth+cellWidth/2;
-  context.drawImage(image,x-1,GRID_TOP-8);
-}
-
-function drawOverlayStatus(){
-  if(!statusMessage||performance.now()>statusUntil)return;
-  context.save();
-  context.fillStyle="rgba(0,0,0,.88)";
-  context.fillRect(12,680,936,28);
-  context.fillStyle="#ffffff";
-  context.font="bold 18px monospace";
-  context.textAlign="center";
-  context.textBaseline="middle";
-  context.fillText(statusMessage,480,694);
-  context.restore();
+  const x=GRID_LEFT+playStep*cellWidth;
+  context.drawImage(image,x-1,GRID_TOP);
 }
 
 function draw(){
@@ -178,14 +165,19 @@ function draw(){
   for(const sprite of sprites)drawSprite(sprite);
   drawNotes();
   drawPlayhead();
-  drawOverlayStatus();
 }
 
 function updateWaveformSprites(){
-  const names=["12.5%","25%","50%","triangle","noise"];
-  names.forEach((name,index)=>{
+  const costumes=[
+    ["125-neutral","125-select"],
+    ["25-neutral","25-select"],
+    ["50-neutral","50-select"],
+    ["tri-neutral","tri-select"],
+    ["noise-neutral","noise-select"]
+  ];
+  WAVEFORM_COSTUMES.forEach((name,index)=>{
     const sprite=getSprite(name);
-    if(sprite)setCostume(sprite,index===selectedWaveform?name.replace("triangle","tri").replace("noise","noise")+"-select":name==="triangle"?"tri-neutral":name+"-neutral");
+    if(sprite)setCostume(sprite,costumes[index][index===selectedWaveform?1:0]);
   });
   draw();
 }
@@ -205,21 +197,25 @@ function updatePlaybackSprites(){
 }
 
 function updateTempoDigits(){
-  const digits=String(Math.round(bpm)).padStart(3,"0").slice(-3).split("").map(Number);
-  tempoDigits=digits;
-  ["tmp l1","tmp l2","tmp l3"].forEach((name,index)=>{
+  const digits=String(Math.round(bpm)).padStart(3,"0").slice(-3).split("");
+  tempoDigits=digits.map(Number);
+  ["tmp l3","tmp l2","tmp l1"].forEach((name,index)=>{
     const sprite=getSprite(name);
-    if(sprite)setCostume(sprite,String(digits[index]));
+    if(sprite)setCostume(sprite,digits[index]);
   });
   draw();
 }
 
 function updatePageDigits(){
-  const digits=String(currentPage+1).padStart(2,"0").slice(-2).split("");
-  const left=getSprite("1");
-  const right=getSprite("3");
-  if(left)setCostume(left,digits[0]);
-  if(right)setCostume(right,digits[1]);
+  const currentDigits=String(currentPage+1).padStart(2,"0").slice(-2).split("");
+  const totalDigits=String(pages.length).padStart(2,"0").slice(-2).split("");
+  [["0",currentDigits[0]],["1",currentDigits[1]],["2",totalDigits[0]],["3",totalDigits[1]]].forEach(([name,digit])=>{
+    const sprite=getSprite(name);
+    if(sprite){
+      setCostume(sprite,digit);
+      sprite.visible=digit!=="0";
+    }
+  });
   draw();
 }
 
@@ -261,7 +257,7 @@ function setCell(row,column){
     page[row][column]=getCostumeValue(nextSources);
   }
   draw();
-  if(page[row][column])playCell(row,column,page[row][column]);
+  if(page[row][column])playCell(row,column,page[row][column]).catch(error=>setStatus(error.message,5000));
 }
 
 function getCostumeValue(sources){
@@ -370,7 +366,7 @@ async function playCurrentStep(){
   const page=pages[currentPage];
   for(let row=0;row<GRID_ROWS;row++){
     const value=page[row][playStep];
-    if(value)playCell(row,playStep,value);
+    if(value)playCell(row,playStep,value).catch(error=>setStatus(error.message,5000));
   }
   draw();
   playStep+=1;
