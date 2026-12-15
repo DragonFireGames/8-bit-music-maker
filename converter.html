@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171717">
+  <title>8-Bit Music Maker · TXT Converter</title>
+  <link rel="stylesheet" href="./converter.css">
+</head>
+<body>
+  <main class="converter">
+    <header>
+      <p class="eyebrow">8-BIT MUSIC MAKER</p>
+      <h1>TXT → 8BMM Converter</h1>
+      <p class="intro">Convert song-code text files exported by the original Scratch project into native <code>.8bmm</code> song files. Everything is processed locally in your browser.</p>
+    </header>
+
+    <section class="drop-zone" id="drop-zone" aria-label="Choose or drop text files">
+      <input id="file-input" type="file" accept=".txt,text/plain" multiple>
+      <div class="drop-content">
+        <div class="file-icon" aria-hidden="true">TXT</div>
+        <h2>Drop your .txt files here</h2>
+        <p>or <label for="file-input" class="browse">browse files</label></p>
+        <small>You can select multiple files at once.</small>
+      </div>
+    </section>
+
+    <section class="file-section" aria-live="polite">
+      <div class="section-heading">
+        <h2>Selected files</h2>
+        <button id="clear-button" class="text-button" type="button" disabled>Clear</button>
+      </div>
+      <p id="empty-state" class="empty-state">No files selected yet.</p>
+      <ul id="file-list" class="file-list"></ul>
+    </section>
+
+    <div class="actions">
+      <button id="convert-button" class="convert-button" type="button" disabled>Convert and download .8bmm</button>
+    </div>
+    <p id="status" class="status" role="status">Select one or more Scratch song-code text files to begin.</p>
+    <footer>Uses the original Scratch song-code checksum and note layout for validation. Invalid or incomplete files are not converted.</footer>
+  </main>
+  <script type="module" src="./src/converter.js"></script>
+</body>
+</html>
