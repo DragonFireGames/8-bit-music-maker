@@ -421,9 +421,15 @@ export class MusicMaker {
     const help3 = this.getSprite("help3");
     const next2 = this.getSprite("next2");
     const redX = this.getSprite("red x");
+    const scaleButtons = this.getSprite("Sprite2");
     if (help3) {
       help3.visible = state.helpOpen;
       help3.costumeIndex = state.helpPage;
+    }
+    if (scaleButtons) {
+      // Scratch only exposes this transparent hit-area over the scale demo page.
+      scaleButtons.visible = state.helpOpen && state.helpPage === 2;
+      scaleButtons.layer = 34;
     }
     if (next2) next2.visible = state.helpOpen;
     if (redX) redX.visible = state.helpOpen;
@@ -623,7 +629,16 @@ export class MusicMaker {
     const hit=this.hitTest(point);
 
     if (this.state.helpOpen) {
-      if (hit?.name==="next2") this.advanceHelp();
+      if (hit?.name==="Sprite2" && this.state.helpPage===2) {
+        // The original Scratch sprite selects a scale by the pointer's vertical band.
+        const scaleFile = this.mouseY>68 ? "s0scale.wav"
+          : this.mouseY>52 ? "s1scale.wav"
+          : this.mouseY>31 ? "s2scale.wav"
+          : this.mouseY>1 ? "triscale.wav"
+          : "noisescale.wav";
+        this.audio.stopAll();
+        this.audio.playEffect(scaleFile,0.15);
+      } else if (hit?.name==="next2") this.advanceHelp();
       else if (hit?.name==="red x") {
         this.audio.stopAll();
         this.closeHelp();
