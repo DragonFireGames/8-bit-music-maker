@@ -598,8 +598,12 @@ export class MusicMaker {
     const ordered=[...this.sprites.values()]
       .filter(sprite=>sprite.name!=="note"&&!sprite.suppressed)
       .sort((first,second)=>first.layer-second.layer);
+    const helpSpriteNames=new Set(["help3","next2","red x","Sprite2"]);
+    const editorSprites=this.state.helpOpen
+      ? ordered.filter(sprite=>!helpSpriteNames.has(sprite.name))
+      : ordered;
     let cursorDrawn=false;
-    for (const sprite of ordered) {
+    for (const sprite of editorSprites) {
       if (!cursorDrawn && sprite.layer>NOTE_LAYER) {
         this.drawNoteCursor();
         cursorDrawn=true;
@@ -607,11 +611,24 @@ export class MusicMaker {
       this.drawSprite(sprite);
     }
     if (!cursorDrawn) this.drawNoteCursor();
-    for (const sprite of ordered) this.drawSpeechBubble(sprite);
+
+    if (this.state.helpOpen) {
+      context.fillStyle="rgba(0,0,0,0.34)";
+      context.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
+      for (const sprite of ordered) {
+        if (helpSpriteNames.has(sprite.name)) this.drawSprite(sprite);
+      }
+    } else {
+      for (const sprite of ordered) this.drawSpeechBubble(sprite);
+    }
     context.restore();
   }
 
   updateHover(point) {
+    if (this.state.helpOpen) {
+      this.state.hoveredName=null;
+      return;
+    }
     const hit=this.hitTest(point);
     this.state.hoveredName=hit?.name||null;
   }
@@ -693,6 +710,12 @@ export class MusicMaker {
   onPointerMove(event) {
     const point=this.getStagePoint(event);
     this.updateMouse(point);
+    if (this.state.helpOpen) {
+      this.state.hoveredName=null;
+      this.lastPreviewRow=null;
+      this.render();
+      return;
+    }
     this.updateHover(point);
     const cell=this.getGridCell();
 
@@ -719,7 +742,9 @@ export class MusicMaker {
     this.finishEraserActivation();
     this.commitHistoryTransaction();
     this.lastErasedIndex=-1;
-    this.state.hoveredName=this.hitTest(event?this.getStagePoint(event):{x:-10000,y:-10000})?.name||null;
+    this.state.hoveredName=this.state.helpOpen
+      ? null
+      : this.hitTest(event?this.getStagePoint(event):{x:-10000,y:-10000})?.name||null;
     this.render();
   }
 
@@ -1281,6 +1306,8 @@ export class MusicMaker {
 
   openHelp() {
     this.stopPlayback();
+    this.audio.stopAll();
+    this.lastPreviewRow=null;
     this.commitHistoryTransaction();
     this.state.mouseErasing=false;
     this.state.keyboardErasing=false;
