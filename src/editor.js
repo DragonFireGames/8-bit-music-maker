@@ -418,7 +418,7 @@ export class MusicMaker {
     );
   }
 
-  getTransposedPitchCandidates(pitch,overflowMode,tonicPitchClass=0,waveform=null) {
+  getTransposedPitchCandidates(pitch,overflowMode,sourcePitch,waveform=null) {
     const minimumPitch=HARMONIZE_PITCH_MIN;
     const maximumPitch=waveform===5?HARMONIZE_PITCH_MAX-8:HARMONIZE_PITCH_MAX;
     const pitchClass=((pitch%12)+12)%12;
@@ -428,11 +428,14 @@ export class MusicMaker {
     }
 
     if (overflowMode==="octave") {
-      const octaveStart=HARMONIZE_PITCH_MIN+tonicPitchClass;
+      // Keep each note in the C-based octave where it started (C4-B4, C5-B5, etc.).
+      const octaveStart=minimumPitch+Math.floor((sourcePitch-minimumPitch)/12)*12;
       const wrappedPitch=octaveStart+((pitch-octaveStart)%12+12)%12;
-      if (wrappedPitch>=minimumPitch && wrappedPitch<=maximumPitch) return [wrappedPitch];
-      // The noise instrument has a shorter playable range, so fall back to full-range octave wrapping.
-      if (waveform!==5) return [];
+
+      // A shortened instrument range must never force a note into another octave or delete it.
+      return wrappedPitch>=minimumPitch && wrappedPitch<=maximumPitch
+        ? [wrappedPitch]
+        : [sourcePitch];
     }
 
     const candidates=[];
@@ -793,22 +796,6 @@ export class MusicMaker {
       return false;
     }
 
-    let tonicPitchClass=0;
-    if (overflowMode==="octave") {
-      const tonicAnswer=window.prompt(
-        "Octave-folding tonic? (For example: C, D#, F, Ab)",
-        "C"
-      );
-      if (tonicAnswer===null) return false;
-      tonicPitchClass=this.parseHarmonizeKey(tonicAnswer.trim()||"C");
-      if (tonicPitchClass===null) {
-        this.audio.playEffect("error.wav",0.5);
-        this.setSpriteMessage("sample","Invalid tonic. Use a note such as C, D#, F, or Ab.",4000);
-        this.render();
-        return false;
-      }
-    }
-
     const effectiveWaveformFilter=wholeSong?waveformFilter:this.state.selection.waveformFilter??null;
     const targetPages=wholeSong?this.state.pages:[this.getCurrentPage()];
     const nextPages=[];
@@ -850,7 +837,7 @@ export class MusicMaker {
           const targetPitches=this.getTransposedPitchCandidates(
             sourcePitch+semitoneOffset,
             overflowMode,
-            tonicPitchClass,
+            sourcePitch,
             componentWaveform
           );
 
