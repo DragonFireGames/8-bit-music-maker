@@ -659,7 +659,8 @@ export class MusicMaker {
     }
 
     if (hit && hit.layer>NOTE_LAYER) {
-      this.handleSpriteClick(hit.name);
+      if (hit.name==="addpage" && event.ctrlKey) this.duplicateCurrentPage();
+      else this.handleSpriteClick(hit.name);
       this.render();
       return;
     }
@@ -933,6 +934,16 @@ export class MusicMaker {
     if (this.state.playingMode || this.state.erasing || this.state.pages.length>=99) return;
     this.beginHistoryTransaction();
     this.state.pages.push(createEmptyPage());
+    this.commitHistoryTransaction();
+    this.render();
+  }
+
+  duplicateCurrentPage() {
+    if (this.state.playingMode || this.state.erasing || this.state.pages.length>=99) return;
+    this.beginHistoryTransaction();
+    const insertIndex=this.state.currentPageIndex+1;
+    this.state.pages.splice(insertIndex,0,[...this.getCurrentPage()]);
+    this.state.currentPageIndex=insertIndex;
     this.commitHistoryTransaction();
     this.render();
   }
