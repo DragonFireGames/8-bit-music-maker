@@ -14,6 +14,7 @@ const MAX_HISTORY_ENTRIES = 100;
 const LOCAL_STORAGE_KEY = "8-bit-music-maker:last-session";
 const LOCAL_STORAGE_FORMAT = "8-bit-music-maker-local-session";
 const LOCAL_STORAGE_VERSION = 1;
+const HOST_BRIDGE_CHANNEL = "watermelonkatana-8bit-preview";
 const TOOLTIP_TEXT = {
   "12.5%":"Hotkey: 1",
   "25%":"Hotkey: 2",
@@ -63,10 +64,14 @@ export class MusicMaker {
       keysDown:new Set(),
       hoveredName:null
     };
+    this.hostMode = window.parent !== window;
+    this.hostSavePending = false;
+    this.hostMessageListener = event => this.handleHostMessage(event);
+    if (this.hostMode) window.addEventListener("message",this.hostMessageListener);
     this.undoStack = [];
     this.redoStack = [];
     this.historyTransaction = null;
-    this.restoreLocalSong();
+    if (!this.hostMode) this.restoreLocalSong();
     this.mouseX = -10000;
     this.mouseY = -10000;
     this.lastPreviewRow = null;
@@ -144,6 +149,7 @@ export class MusicMaker {
   }
 
   saveLocalSong() {
+    if (this.hostMode) return true;
     try {
       const song=normalizeSong({
         format:"8-bit-music-maker",
@@ -165,6 +171,72 @@ export class MusicMaker {
       console.error("Could not save the 8-Bit Music Maker session locally.",error);
       this.setSpriteMessage("get","Local save failed: "+(error.message||error),6000);
       return false;
+    }
+  }
+
+  announceHostReady() {
+    if (!this.hostMode) return;
+    window.parent.postMessage({
+      channel:HOST_BRIDGE_CHANNEL,
+      type:"ready",
+      version:1
+    },"*");
+  }
+
+  handleHostMessage(event) {
+    if (!this.hostMode || event.source!==window.parent) return;
+    const message=event.data;
+    if (!message || message.channel!==HOST_BRIDGE_CHANNEL) return;
+
+    if (message.type==="load") {
+      try {
+        const fallbackName=String(message.fileName||"Untitled")
+          .replace(/\\.[^.]+$/,"")
+          .replace(/[-_]+/g," ")
+          .trim()||"Untitled";
+        const song=message.song
+          ? normalizeSong(message.song,fallbackName)
+          : normalizeSong({
+              format:"8-bit-music-maker",
+              version:1,
+              name:fallbackName,
+              bpm:150,
+              loop:false,
+              pages:[createEmptyPage()]
+            },fallbackName);
+
+        this.applySong(song);
+        this.undoStack.length=0;
+        this.redoStack.length=0;
+        this.historyTransaction=null;
+        this.setSpriteMessage("get",message.hasProject
+          ? "Loaded saved 8-Bit project."
+          : "Ready for a new song.",3500);
+        window.parent.postMessage({
+          channel:HOST_BRIDGE_CHANNEL,
+          type:"loaded"
+        },"*");
+      } catch (error) {
+        this.reportError(error,"import");
+        window.parent.postMessage({
+          channel:HOST_BRIDGE_CHANNEL,
+          type:"loaded",
+          error:error.message||String(error)
+        },"*");
+      }
+      return;
+    }
+
+    if (message.type==="save-result") {
+      this.hostSavePending=false;
+      if (message.success) {
+        this.audio.playEffect("pop.wav",0.5);
+        this.setSpriteMessage("get",message.message||"Saved WAV and 8-Bit project.",5000);
+      } else if (message.cancelled) {
+        this.setSpriteMessage("get",message.message||"Save cancelled.",3500);
+      } else {
+        this.reportError(new Error(message.message||"The WatermelonKatana Editor could not save this file."),"get");
+      }
     }
   }
 
@@ -235,6 +307,7 @@ export class MusicMaker {
 
   stop() {
     this.running = false;
+    if (this.hostMessageListener) window.removeEventListener("message",this.hostMessageListener);
     if (this.animationFrame) cancelAnimationFrame(this.animationFrame);
     this.animationFrame = 0;
     this.stopPlayback();
@@ -1247,6 +1320,30 @@ export class MusicMaker {
       if (!song.pages.some(page=>page.some(value=>NOTE_INFO[value]?.includes("1")))) {
         this.audio.playEffect("error.wav",0.5);
         this.setSpriteMessage("get","Place some notes first.",4000);
+        return;
+      }
+
+      if (this.hostMode) {
+        if (this.hostSavePending) return;
+        this.exportingSong=true;
+        let lastProgress=-1;
+        const updateProgress=percent=>{
+          if (percent===lastProgress) return;
+          lastProgress=percent;
+          this.setSpriteMessage("get",`Rendering WAV Audio: ${percent}%`);
+          this.render();
+        };
+        updateProgress(0);
+        const wavBlob=await this.audio.renderSong(song,updateProgress);
+        const wavBuffer=await wavBlob.arrayBuffer();
+        this.hostSavePending=true;
+        window.parent.postMessage({
+          channel:HOST_BRIDGE_CHANNEL,
+          type:"save",
+          song,
+          wavBuffer
+        },"*",[wavBuffer]);
+        this.setSpriteMessage("get","Saving WAV Audio…",5000);
         return;
       }
 
