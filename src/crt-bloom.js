@@ -1,5 +1,5 @@
 (() => {
-  const bitsPerChannel = 2;
+  const bitsPerChannel = 3;
   const steps = 2 ** bitsPerChannel;
   const tableValues = Array.from({ length: steps }, (_, i) =>
     +(i / (steps - 1)).toFixed(3)
@@ -26,7 +26,7 @@
   if (!canvas) return;
   const existing = window.getComputedStyle(canvas).filter;
   canvas.style.filter = existing && existing !== "none" ? `url(#posterize) ${existing}` : "url(#posterize)";
-});
+})();
 
 (() => {
   const ns = "http://www.w3.org/2000/svg";
@@ -69,7 +69,7 @@
   if (!canvas) return;
   const existing = window.getComputedStyle(canvas).filter;
   canvas.style.filter = existing && existing !== "none" ? `url(#posterize) ${existing}` : "url(#posterize)";
-})();
+});
 
 
 (() => {
