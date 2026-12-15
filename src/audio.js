@@ -171,18 +171,24 @@ export class AudioEngine {
     return [...files];
   }
 
-  async renderSong(song) {
+  async renderSong(song,onProgress = () => {}) {
     const OfflineContext=window.OfflineAudioContext||window.webkitOfflineAudioContext;
     if (!OfflineContext) {
       throw new Error("This browser does not support offline audio rendering, so the WAV file cannot be created.");
     }
 
+    const reportProgress=percent=>{
+      if (typeof onProgress==="function") onProgress(Math.max(0,Math.min(100,Math.round(percent))));
+    };
     const sampleFiles=this.getSongSampleFiles(song);
     if (!sampleFiles.length) throw new Error("The song does not contain any playable notes.");
 
+    let loadedCount=0;
     const loadedBuffers=await Promise.all(sampleFiles.map(async file=>{
       const buffer=await this.loadSoundBuffer(file);
       if (!buffer) throw new Error(`Could not load the audio sample "${file}".`);
+      loadedCount+=1;
+      reportProgress(loadedCount/sampleFiles.length*5);
       return [file,buffer];
     }));
     const buffers=new Map(loadedBuffers);
@@ -191,7 +197,8 @@ export class AudioEngine {
     const songDuration=song.pages.length*32*columnDuration;
     const tailDuration=Math.max(...loadedBuffers.map(([,buffer])=>buffer.duration));
     const frameCount=Math.ceil((songDuration+tailDuration)*sampleRate);
-    const offlineContext=new OfflineContext(1,frameCount,sampleRate);
+    const totalDuration=frameCount/sampleRate;
+    const events=[];
 
     for (let pageIndex=0;pageIndex<song.pages.length;pageIndex+=1) {
       const page=song.pages[pageIndex];
@@ -209,23 +216,71 @@ export class AudioEngine {
             else if (row>=8) file=`playhead/noise${sampleNumber}.wav`;
             if (!file) continue;
 
-            const source=offlineContext.createBufferSource();
-            const gain=offlineContext.createGain();
-            source.buffer=buffers.get(file);
-            gain.gain.value=0.5;
-            source.connect(gain);
-            gain.connect(offlineContext.destination);
-            source.start(startTime);
+            const buffer=buffers.get(file);
+            if (!buffer) throw new Error(`Could not load the audio sample "${file}".`);
+            events.push({
+              startTime,
+              endTime:startTime+buffer.duration,
+              buffer
+            });
           }
         }
       }
     }
 
-    const renderedBuffer=await offlineContext.startRendering();
-    return this.encodeWav(renderedBuffer);
+    reportProgress(5);
+    const chunkDuration=Math.max(0.75,Math.min(4,totalDuration/40));
+    const chunkFrameLimit=Math.max(1,Math.floor(chunkDuration*sampleRate));
+    const chunkCount=Math.ceil(frameCount/chunkFrameLimit);
+    const outputChannel=new Float32Array(frameCount);
+    let firstActiveEvent=0;
+
+    for (let chunkIndex=0;chunkIndex<chunkCount;chunkIndex+=1) {
+      const chunkStartFrame=chunkIndex*chunkFrameLimit;
+      const chunkFrames=Math.min(chunkFrameLimit,frameCount-chunkStartFrame);
+      const chunkStart=chunkStartFrame/sampleRate;
+      const chunkEnd=(chunkStartFrame+chunkFrames)/sampleRate;
+      const offlineContext=new OfflineContext(1,chunkFrames,sampleRate);
+
+      while (firstActiveEvent<events.length && events[firstActiveEvent].endTime<=chunkStart) {
+        firstActiveEvent+=1;
+      }
+
+      for (let eventIndex=firstActiveEvent;eventIndex<events.length;eventIndex+=1) {
+        const event=events[eventIndex];
+        if (event.startTime>=chunkEnd) break;
+        if (event.endTime<=chunkStart) continue;
+
+        const source=offlineContext.createBufferSource();
+        const gain=offlineContext.createGain();
+        source.buffer=event.buffer;
+        gain.gain.value=0.5;
+        source.connect(gain);
+        gain.connect(offlineContext.destination);
+        source.start(
+          Math.max(0,event.startTime-chunkStart),
+          Math.max(0,chunkStart-event.startTime)
+        );
+      }
+
+      const renderedChunk=await offlineContext.startRendering();
+      outputChannel.set(renderedChunk.getChannelData(0),chunkStartFrame);
+      reportProgress(5+(chunkIndex+1)/chunkCount*75);
+    }
+
+    const renderedBuffer={
+      numberOfChannels:1,
+      sampleRate,
+      length:frameCount,
+      getChannelData:channelIndex=>{
+        if (channelIndex!==0) throw new RangeError(`Channel index ${channelIndex} is out of range.`);
+        return outputChannel;
+      }
+    };
+    return this.encodeWav(renderedBuffer,progress=>reportProgress(80+progress*0.2));
   }
 
-  encodeWav(audioBuffer) {
+  async encodeWav(audioBuffer,onProgress = () => {}) {
     const channelCount=audioBuffer.numberOfChannels;
     const sampleRate=audioBuffer.sampleRate;
     const frameCount=audioBuffer.length;
@@ -255,13 +310,19 @@ export class AudioEngine {
     view.setUint32(40,dataSize,true);
 
     const channels=Array.from({length:channelCount},(_,channelIndex)=>audioBuffer.getChannelData(channelIndex));
+    const framesPerUpdate=16384;
     let offset=44;
-    for (let frame=0;frame<frameCount;frame+=1) {
-      for (let channel=0;channel<channelCount;channel+=1) {
-        const sample=Math.max(-1,Math.min(1,channels[channel][frame]));
-        view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);
-        offset+=bytesPerSample;
+    for (let firstFrame=0;firstFrame<frameCount;firstFrame+=framesPerUpdate) {
+      const endFrame=Math.min(frameCount,firstFrame+framesPerUpdate);
+      for (let frame=firstFrame;frame<endFrame;frame+=1) {
+        for (let channel=0;channel<channelCount;channel+=1) {
+          const sample=Math.max(-1,Math.min(1,channels[channel][frame]));
+          view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);
+          offset+=bytesPerSample;
+        }
       }
+      onProgress(endFrame/frameCount*100);
+      await new Promise(resolve=>window.setTimeout(resolve,0));
     }
     return new Blob([output],{type:"audio/wav"});
   }
