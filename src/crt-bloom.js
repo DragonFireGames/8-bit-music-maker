@@ -1,3 +1,76 @@
+(() => {
+  const bitsPerChannel = 2;
+  const steps = 2 ** bitsPerChannel;
+  const tableValues = Array.from({ length: steps }, (_, i) =>
+    +(i / (steps - 1)).toFixed(3)
+  ).join(" ");
+
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "1");
+  svg.setAttribute("height", "1");
+  svg.style.cssText = "position:fixed;left:-9999px;pointer-events:none;";
+
+  svg.innerHTML = `
+    <filter id="posterize" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="discrete" tableValues="${tableValues}"/>
+        <feFuncG type="discrete" tableValues="${tableValues}"/>
+        <feFuncB type="discrete" tableValues="${tableValues}"/>
+      </feComponentTransfer>
+    </filter>`;
+
+  document.body.appendChild(svg);
+
+  const canvas = document.getElementById("main-canvas");
+  if (!canvas) return;
+  const existing = window.getComputedStyle(canvas).filter;
+  canvas.style.filter = existing && existing !== "none" ? `url(#posterize) ${existing}` : "url(#posterize)";
+});
+
+(() => {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "1");
+  svg.setAttribute("height", "1");
+  svg.style.cssText = "position:fixed;left:-9999px;pointer-events:none;";
+
+  // NES-inspired 4-step luma and quantized chroma tables
+  const lumaTable = "0 0.28 0.62 1";
+  const chromaTable = "0 0.25 0.5 0.75 1";
+
+  svg.innerHTML = `
+    <filter id="posterize" color-interpolation-filters="sRGB">
+      <!-- 1. Convert RGB to YUV-like space (R = Luma, G = Blue-Chroma, B = Red-Chroma) -->
+      <feColorMatrix type="matrix" values="
+        0.299  0.587  0.114  0  0
+       -0.169 -0.331  0.500  0  0.5
+        0.500 -0.419 -0.081  0  0.5
+        0      0      0      1  0"/>
+
+      <!-- 2. Quantize Luma (4 NES brightness rows) and Chroma (NES hue phases) -->
+      <feComponentTransfer>
+        <feFuncR type="discrete" tableValues="${lumaTable}"/>
+        <feFuncG type="discrete" tableValues="${chromaTable}"/>
+        <feFuncB type="discrete" tableValues="${chromaTable}"/>
+      </feComponentTransfer>
+
+      <!-- 3. Convert quantized YUV back to RGB -->
+      <feColorMatrix type="matrix" values="
+        1   0       1.402   0 -0.701
+        1  -0.344  -0.714   0  0.529
+        1   1.772   0       0 -0.886
+        0   0       0       1  0"/>
+    </filter>`;
+
+  document.body.appendChild(svg);
+
+  const canvas = document.getElementById("main-canvas");
+  if (!canvas) return;
+  const existing = window.getComputedStyle(canvas).filter;
+  canvas.style.filter = existing && existing !== "none" ? `url(#posterize) ${existing}` : "url(#posterize)";
+})();
+
 
 (() => {
   const canvas = document.querySelector("#main-canvas");
@@ -15,7 +88,7 @@
     zIndex: "2",
     mixBlendMode: "screen",
     opacity: "0.55",
-    filter: "blur(3px)"
+    filter: "url(#posterize) blur(3px)"
   });
 
   if (getComputedStyle(stage).position === "static") {

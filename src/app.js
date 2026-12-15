@@ -1,3 +1,4 @@
+
 import { AUDIO_FILES, BACKGROUND_FILE, SPRITE_DATA } from "./assets.js";
 import { AudioEngine } from "./audio.js";
 import { MusicMaker } from "./editor.js";
