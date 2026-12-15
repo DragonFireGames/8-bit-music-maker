@@ -597,8 +597,8 @@ export class MusicMaker {
     context.setTransform(1,0,0,1,0,0);
     context.globalAlpha=1;
     context.clearRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
-    context.fillStyle="#171717";
-    context.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
+    // context.fillStyle="#171717";
+    // context.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
     if (background) context.drawImage(background,0,0,STAGE_WIDTH,STAGE_HEIGHT);
     this.drawNotes();
 

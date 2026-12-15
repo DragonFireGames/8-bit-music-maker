@@ -4,8 +4,9 @@ import { MusicMaker } from "./editor.js";
 
 const STAGE_WIDTH=960;
 const STAGE_HEIGHT=720;
-const canvas=document.querySelector("#music-maker");
-const context=canvas.getContext("2d",{alpha:false});
+const canvas=document.querySelector("#main-canvas");
+//const context=canvas.getContext("2d",{alpha:false});
+const context=canvas.getContext("2d");
 
 function loadImage(path) {
   return new Promise((resolve,reject)=>{
