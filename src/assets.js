@@ -184,10 +184,10 @@ export const SPRITE_DATA = [
       makeCostume("rmpage-neutral", "rmpage/neutral.png", 16, 16)
     ], { currentCostume: 1 }),
   makeSprite("get", -47, 1, 24, [
-      makeCostume("get", "get.png", 80, -280)
+      makeCostume("get", "savefile.png", 80, -280)
     ], { sounds: ["pop.wav"] }),
   makeSprite("import", -47, 1, 26, [
-      makeCostume("import", "import.png", -96, -280)
+      makeCostume("import", "importfile.png", -96, -280)
     ], { sounds: ["pop.wav"] }),
   makeSprite("instructions1", 1.4210854715202004e-14, 0, 30, [
       makeCostume("inst1", "instructions1/inst1.png", 480, 360),
