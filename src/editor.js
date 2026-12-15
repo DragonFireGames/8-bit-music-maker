@@ -637,8 +637,10 @@ export class MusicMaker {
     const point=this.getStagePoint(event);
     const hit=this.hitTest(point);
     const isPrimaryButton=event.button===undefined || event.button===0;
-    const isControlClickOnAddPage=event.button===2 && event.ctrlKey && hit?.name==="addpage";
-    if (!isPrimaryButton && !isControlClickOnAddPage) return;
+    const isControlClickOnPageControl=event.ctrlKey &&
+      (hit?.name==="addpage" || hit?.name==="prev" || hit?.name==="next");
+    const isControlSecondaryClick=isControlClickOnPageControl && event.button===2;
+    if (!isPrimaryButton && !isControlSecondaryClick) return;
 
     this.audio.startFromGesture();
     this.updateMouse(point);
@@ -694,7 +696,9 @@ export class MusicMaker {
     }
 
     if (hit && hit.layer>NOTE_LAYER) {
-      if (hit.name==="addpage" && event.ctrlKey) this.duplicateCurrentPage();
+      if (event.ctrlKey && hit.name==="addpage") this.duplicateCurrentPage();
+      else if (event.ctrlKey && hit.name==="prev") this.swapCurrentPage(-1);
+      else if (event.ctrlKey && hit.name==="next") this.swapCurrentPage(1);
       else this.handleSpriteClick(hit.name);
       this.render();
       return;
@@ -987,6 +991,21 @@ export class MusicMaker {
     const insertIndex=this.state.currentPageIndex+1;
     this.state.pages.splice(insertIndex,0,[...this.getCurrentPage()]);
     this.state.currentPageIndex=insertIndex;
+    this.commitHistoryTransaction();
+    this.render();
+  }
+
+  swapCurrentPage(direction) {
+    if (this.state.playingMode || this.state.erasing || this.state.pages.length<2) return;
+    const currentIndex=this.state.currentPageIndex;
+    const lastIndex=this.state.pages.length-1;
+    const targetIndex=(currentIndex+direction+this.state.pages.length)%this.state.pages.length;
+    if (targetIndex===currentIndex) return;
+
+    this.beginHistoryTransaction();
+    [this.state.pages[currentIndex],this.state.pages[targetIndex]]=
+      [this.state.pages[targetIndex],this.state.pages[currentIndex]];
+    this.state.currentPageIndex=targetIndex;
     this.commitHistoryTransaction();
     this.render();
   }
