@@ -894,6 +894,7 @@ export class MusicMaker {
     this.beginHistoryTransaction();
     page[cell.index]=noteValue;
     this.commitHistoryTransaction();
+    this.audio.playCell(noteValue,cell.row);
     this.render();
   }
 
