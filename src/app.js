@@ -89,6 +89,7 @@ async function start() {
     const musicMaker=new MusicMaker(canvas,context,images,audio);
     initializeInput(musicMaker);
     musicMaker.start();
+    musicMaker.announceHostReady();
     const soundReport=await audio.preloadSounds();
     if (soundReport.failed>0) {
       console.error("Some original sounds could not be preloaded.",soundReport);
