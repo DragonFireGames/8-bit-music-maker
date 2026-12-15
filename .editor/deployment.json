@@ -1,8 +1,12 @@
 {
   "thirdParty": false,
   "externalUrl": "",
-  "branch": "",
+  "branch": "main",
   "commit": "latest",
   "path": "/",
-  "usePeerServer": false
+  "usePeerServer": false,
+  "repo": {
+    "owner": "DragonFireGames",
+    "name": "8-bit-music-maker"
+  }
 }

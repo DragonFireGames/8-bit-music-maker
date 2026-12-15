@@ -32,75 +32,113 @@
 
 //* Posterize + Dither 
 (() => {
-  const bitsPerChannel = 2; // 9-bit RGB (8 steps per channel)
-  const ditherStrength = 0.85; // 0 = no dither, 1 = full 1-step Bayer spread
+  const bitsPerChannel = 3; // 9-bit RGB (8 steps per channel)
+  const ditherStrength = 0.85;
   const steps = 2 ** bitsPerChannel;
   const tableValues = Array.from({ length: steps }, (_, i) =>
     +(i / (steps - 1)).toFixed(3)
   ).join(" ");
 
-  // 1. Build a 4x4 Bayer threshold tile as a PNG data URL
+  const canvas = document.getElementById("main-canvas");
+  if (!canvas) return;
+
+  // Read --res-w and --res-h directly from CSS :root
+  const rootStyles = getComputedStyle(document.documentElement);
+  const resW = parseInt(rootStyles.getPropertyValue("--res-w"), 10) || 480;
+  const resH = parseInt(rootStyles.getPropertyValue("--res-h"), 10) || 360;
+
+  // 1. Build a full resW x resH Bayer threshold map ONCE (1 pixel = 1 canvas pixel)
   const bayer4 = [
      0,  8,  2, 10,
     12,  4, 14,  6,
      3, 11,  1,  9,
     15,  7, 13,  5
   ];
-  const tile = document.createElement("canvas");
-  tile.width = 4;
-  tile.height = 4;
-  const tctx = tile.getContext("2d");
-  const img = tctx.createImageData(4, 4);
-  for (let i = 0; i < 16; i++) {
-    // Normalize [0..15] -> [0..255] centered around 128
-    const v = Math.round(((bayer4[i] + 0.5) / 16) * 255);
-    img.data[i * 4 + 0] = v;
-    img.data[i * 4 + 1] = v;
-    img.data[i * 4 + 2] = v;
-    img.data[i * 4 + 3] = 255;
-  }
-  tctx.putImageData(img, 0, 0);
-  const bayerDataURL = tile.toDataURL("image/png");
+  const mapCanvas = document.createElement("canvas");
+  mapCanvas.width = resW;
+  mapCanvas.height = resH;
+  const mctx = mapCanvas.getContext("2d");
+  const img = mctx.createImageData(resW, resH);
 
-  // Scale dither amplitude to 1 quantization step (1 / (steps - 1))
+  for (let y = 0; y < resH; y++) {
+    for (let x = 0; x < resW; x++) {
+      const bVal = bayer4[(y & 3) * 4 + (x & 3)];
+      const v = Math.round(((bVal + 0.5) / 16) * 255);
+      const idx = (y * resW + x) * 4;
+      img.data[idx + 0] = v;
+      img.data[idx + 1] = v;
+      img.data[idx + 2] = v;
+      img.data[idx + 3] = 255;
+    }
+  }
+  mctx.putImageData(img, 0, 0);
+  const fullBayerURL = mapCanvas.toDataURL("image/png");
+
   const amp = +(ditherStrength / (steps - 1)).toFixed(4);
   const bias = +(-0.5 * amp).toFixed(4);
 
-  const ns = "http://www.w3.org/2000/svg";
+  const ns = ["http:", "", "www.w3.org", "2000", "svg"].join("/");
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("width", "1");
   svg.setAttribute("height", "1");
   svg.style.cssText = "position:fixed;left:-9999px;pointer-events:none;";
 
+  // 2. Stretch the resW x resH Bayer map across the exact 4:3 canvas area
   svg.innerHTML = `
-    <filter id="posterize" color-interpolation-filters="sRGB">
-      <!-- Load and repeat the 4x4 Bayer pattern across the canvas -->
-      <feImage href="${bayerDataURL}" x="0" y="0" width="4" height="4" result="bayerTile" style="image-rendering: pixelated;"/>
-      <feTile in="bayerTile" result="ditherGrid"/>
+    <filter id="posterize" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feImage id="bayer-fe-image" href="${fullBayerURL}"
+        x="0" y="0" width="${resW}" height="${resH}"
+        preserveAspectRatio="none" result="ditherGrid"/>
 
-      <!-- Add centered Bayer offset to SourceGraphic before quantizing -->
       <feComposite in="SourceGraphic" in2="ditherGrid" operator="arithmetic"
         k1="0" k2="1" k3="${amp}" k4="${bias}" result="dithered"/>
 
-      <!-- Quantize RGB channels only -->
       <feComponentTransfer in="dithered" result="quantized">
         <feFuncR type="discrete" tableValues="${tableValues}"/>
         <feFuncG type="discrete" tableValues="${tableValues}"/>
         <feFuncB type="discrete" tableValues="${tableValues}"/>
-        
       </feComponentTransfer>
 
-      <!-- Mask back to original canvas alpha so transparent pixels stay 100% transparent -->
       <feComposite in="quantized" in2="SourceAlpha" operator="in"/>
     </filter>`;
 
-
   document.body.appendChild(svg);
 
-  const canvas = document.getElementById("main-canvas");
-  if (!canvas) return;
   const existing = window.getComputedStyle(canvas).filter;
-  canvas.style.filter = existing && existing !== "none" ? `url(#posterize) ${existing}` : "url(#posterize)";
+  canvas.style.filter = existing && existing !== "none"
+    ? `url(#posterize) ${existing}`
+    : "url(#posterize)";
+
+  // 3. Keep <feImage> locked to #main-canvas's rendered 4:3 rect
+  const feImage = document.getElementById("bayer-fe-image");
+  function syncRect() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const targetRatio = resW / resH;
+    const boxRatio = rect.width / rect.height;
+
+    let w = rect.width;
+    let h = rect.height;
+    let x = 0;
+    let y = 0;
+
+    if (boxRatio > targetRatio) {
+      w = rect.height * targetRatio;
+      x = (rect.width - w) / 2;
+    } else if (boxRatio < targetRatio) {
+      h = rect.width / targetRatio;
+      y = (rect.height - h) / 2;
+    }
+
+    feImage.setAttribute("x", `${x}`);
+    feImage.setAttribute("y", `${y}`);
+    feImage.setAttribute("width", `${w}`);
+    feImage.setAttribute("height", `${h}`);
+  }
+
+  new ResizeObserver(syncRect).observe(canvas);
+  syncRect();
 })();
 //*/
 
