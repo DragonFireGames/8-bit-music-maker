@@ -26,9 +26,9 @@ const TOOLTIP_TEXT = {
   lp:"Hotkey: L",
   prev:"Hotkey: left arrow or A",
   next:"Hotkey: right arrow or D",
-  save:"Export song file",
-  get:"Export WAV audio",
-  import:"Import song file"
+  save:"Export song file (.8bmm)",
+  get:"Export audio file (.wav)",
+  import:"Import song file (.8bmm)"
 };
 
 export class MusicMaker {
@@ -594,7 +594,7 @@ export class MusicMaker {
     context.setTransform(1,0,0,1,0,0);
     context.globalAlpha=1;
     context.clearRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
-    context.fillStyle="#000000";
+    context.fillStyle="#171717";
     context.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
     if (background) context.drawImage(background,0,0,STAGE_WIDTH,STAGE_HEIGHT);
     this.drawNotes();
