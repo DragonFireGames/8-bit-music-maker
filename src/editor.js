@@ -191,7 +191,7 @@ export class MusicMaker {
     if (message.type==="load") {
       try {
         const fallbackName=String(message.fileName||"Untitled")
-          .replace(/\\.[^.]+$/,"")
+          .replace(/\.[^.]+$/,"")
           .replace(/[-_]+/g," ")
           .trim()||"Untitled";
         const song=message.song
