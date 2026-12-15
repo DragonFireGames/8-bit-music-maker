@@ -1,3 +1,4 @@
+/* Posterize
 (() => {
   const bitsPerChannel = 3;
   const steps = 2 ** bitsPerChannel;
@@ -27,7 +28,83 @@
   const existing = window.getComputedStyle(canvas).filter;
   canvas.style.filter = existing && existing !== "none" ? `url(#posterize) ${existing}` : "url(#posterize)";
 })();
+//*/
 
+//* Posterize + Dither 
+(() => {
+  const bitsPerChannel = 2; // 9-bit RGB (8 steps per channel)
+  const ditherStrength = 0.85; // 0 = no dither, 1 = full 1-step Bayer spread
+  const steps = 2 ** bitsPerChannel;
+  const tableValues = Array.from({ length: steps }, (_, i) =>
+    +(i / (steps - 1)).toFixed(3)
+  ).join(" ");
+
+  // 1. Build a 4x4 Bayer threshold tile as a PNG data URL
+  const bayer4 = [
+     0,  8,  2, 10,
+    12,  4, 14,  6,
+     3, 11,  1,  9,
+    15,  7, 13,  5
+  ];
+  const tile = document.createElement("canvas");
+  tile.width = 4;
+  tile.height = 4;
+  const tctx = tile.getContext("2d");
+  const img = tctx.createImageData(4, 4);
+  for (let i = 0; i < 16; i++) {
+    // Normalize [0..15] -> [0..255] centered around 128
+    const v = Math.round(((bayer4[i] + 0.5) / 16) * 255);
+    img.data[i * 4 + 0] = v;
+    img.data[i * 4 + 1] = v;
+    img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+  tctx.putImageData(img, 0, 0);
+  const bayerDataURL = tile.toDataURL("image/png");
+
+  // Scale dither amplitude to 1 quantization step (1 / (steps - 1))
+  const amp = +(ditherStrength / (steps - 1)).toFixed(4);
+  const bias = +(-0.5 * amp).toFixed(4);
+
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "1");
+  svg.setAttribute("height", "1");
+  svg.style.cssText = "position:fixed;left:-9999px;pointer-events:none;";
+
+  svg.innerHTML = `
+    <filter id="posterize" color-interpolation-filters="sRGB">
+      <!-- Load and repeat the 4x4 Bayer pattern across the canvas -->
+      <feImage href="${bayerDataURL}" x="0" y="0" width="4" height="4" result="bayerTile" style="image-rendering: pixelated;"/>
+      <feTile in="bayerTile" result="ditherGrid"/>
+
+      <!-- Add centered Bayer offset to SourceGraphic before quantizing -->
+      <feComposite in="SourceGraphic" in2="ditherGrid" operator="arithmetic"
+        k1="0" k2="1" k3="${amp}" k4="${bias}" result="dithered"/>
+
+      <!-- Quantize RGB channels only -->
+      <feComponentTransfer in="dithered" result="quantized">
+        <feFuncR type="discrete" tableValues="${tableValues}"/>
+        <feFuncG type="discrete" tableValues="${tableValues}"/>
+        <feFuncB type="discrete" tableValues="${tableValues}"/>
+        
+      </feComponentTransfer>
+
+      <!-- Mask back to original canvas alpha so transparent pixels stay 100% transparent -->
+      <feComposite in="quantized" in2="SourceAlpha" operator="in"/>
+    </filter>`;
+
+
+  document.body.appendChild(svg);
+
+  const canvas = document.getElementById("main-canvas");
+  if (!canvas) return;
+  const existing = window.getComputedStyle(canvas).filter;
+  canvas.style.filter = existing && existing !== "none" ? `url(#posterize) ${existing}` : "url(#posterize)";
+})();
+//*/
+
+/* NES
 (() => {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -69,8 +146,68 @@
   if (!canvas) return;
   const existing = window.getComputedStyle(canvas).filter;
   canvas.style.filter = existing && existing !== "none" ? `url(#posterize) ${existing}` : "url(#posterize)";
-});
+})();
+//*/
 
+(() => {
+  const bulgeStrength = 20; // Subtle bulge (try 10 to 30; negative values pinch inward)
+  const size = 256;
+
+  // 1. Generate a smooth radial barrel-distortion map (R = X offset, G = Y offset)
+  const mapCanvas = document.createElement("canvas");
+  mapCanvas.width = size;
+  mapCanvas.height = size;
+  const ctx = mapCanvas.getContext("2d");
+  const img = ctx.createImageData(size, size);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Normalized coordinates [-1..1] from center
+      const nx = (x / (size - 1)) * 2 - 1;
+      const ny = (y / (size - 1)) * 2 - 1;
+      const r2 = nx * nx + ny * ny;
+
+      // Barrel curve: pulls edges inward so center bulges outward
+      const factor = r2 * 0.35;
+      const dx = nx * factor;
+      const dy = ny * factor;
+
+      const idx = (y * size + x) * 4;
+      img.data[idx + 0] = Math.round(Math.max(0, Math.min(255, 128 + dx * 127))); // R -> X
+      img.data[idx + 1] = Math.round(Math.max(0, Math.min(255, 128 + dy * 127))); // G -> Y
+      img.data[idx + 2] = 128;
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const bulgeMapURL = mapCanvas.toDataURL("image/png");
+
+  // 2. Append the SVG displacement filter
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "1");
+  svg.setAttribute("height", "1");
+  svg.style.cssText = "position:fixed;left:-9999px;pointer-events:none;";
+
+  svg.innerHTML = `
+    <filter id="crt-bulge" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feImage href="${bulgeMapURL}" preserveAspectRatio="none" result="bulgeMap"/>
+      <feDisplacementMap in="SourceGraphic" in2="bulgeMap" scale="${bulgeStrength}"
+        xChannelSelector="R" yChannelSelector="G"/>
+    </filter>`;
+
+  document.body.appendChild(svg);
+
+  const canvas = document.getElementById("main-canvas");
+  const stage = canvas?.parentElement;
+  if (!stage) return;
+
+  stage.style.imageRendering = "auto";
+  const existing = window.getComputedStyle(stage).filter;
+  stage.style.filter = existing && existing !== "none"
+    ? `${existing} url(#crt-bulge)`
+    : "url(#crt-bulge)";
+})();
 
 (() => {
   const canvas = document.querySelector("#main-canvas");
