@@ -634,16 +634,19 @@ export class MusicMaker {
   }
 
   onPointerDown(event) {
-    if (event.button!==undefined && event.button!==0) return;
-    this.audio.startFromGesture();
     const point=this.getStagePoint(event);
+    const hit=this.hitTest(point);
+    const isPrimaryButton=event.button===undefined || event.button===0;
+    const isControlClickOnAddPage=event.button===2 && event.ctrlKey && hit?.name==="addpage";
+    if (!isPrimaryButton && !isControlClickOnAddPage) return;
+
+    this.audio.startFromGesture();
     this.updateMouse(point);
     this.updateHover(point);
     this.state.mouseDown=true;
     this.state.pointerDown=true;
 
     const cell=this.getGridCell();
-    const hit=this.hitTest(point);
 
     if (this.state.helpOpen) {
       if (hit?.name==="Sprite2" && this.state.helpPage===2) {
