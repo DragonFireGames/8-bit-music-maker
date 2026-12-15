@@ -972,6 +972,7 @@ export class MusicMaker {
 
   onPointerUp(event) {
     if (event) this.updateMouse(this.getStagePoint(event));
+    if (this.state.selectionDragging && event) this.updateSelection(this.getGridCell());
     this.state.mouseDown=false;
     this.state.pointerDown=false;
     this.state.selectionDragging=false;
