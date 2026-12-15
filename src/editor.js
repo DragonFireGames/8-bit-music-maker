@@ -466,10 +466,11 @@ export class MusicMaker {
     const bottom=Math.min(GRID_ROWS-1,bounds.bottom);
     const right=Math.min(GRID_COLUMNS-1,bounds.right);
     if (top>bottom || left>right) return;
-    const x=(GRID_LEFT+left*GRID_CELL_SIZE+240)*STAGE_SCALE;
-    const y=(180-(GRID_TOP-top*GRID_CELL_SIZE))*STAGE_SCALE;
-    const width=(right-left+1)*GRID_CELL_SIZE*STAGE_SCALE;
-    const height=(bottom-top+1)*GRID_CELL_SIZE*STAGE_SCALE;
+    const tileSize=GRID_CELL_SIZE*STAGE_SCALE;
+    const x=(GRID_LEFT+left*GRID_CELL_SIZE+240)*STAGE_SCALE-tileSize/2;
+    const y=(180-(GRID_TOP-top*GRID_CELL_SIZE))*STAGE_SCALE-tileSize/2;
+    const width=(right-left+1)*tileSize;
+    const height=(bottom-top+1)*tileSize;
     const context=this.context;
     context.save();
     context.fillStyle="rgba(35,125,255,0.28)";
