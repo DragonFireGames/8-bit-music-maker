@@ -455,6 +455,7 @@ export class MusicMaker {
     this.setDigitSprite("tmp l1",Number(tempoDigits[2]),true);
 
     for (const [name,message] of Object.entries(TOOLTIP_TEXT)) {
+      if (name==="get" && this.exportingSong) continue;
       this.setSpriteMessage(name,!state.playingMode&&hover===name?message:"");
     }
   }
@@ -1265,8 +1266,15 @@ export class MusicMaker {
 
       song.name=fileName;
       this.exportingSong=true;
-      this.setSpriteMessage("get","Rendering WAV audio...",0);
-      const wavBlob=await this.audio.renderSong(song);
+      let lastProgress=-1;
+      const updateProgress=percent=>{
+        if (percent===lastProgress) return;
+        lastProgress=percent;
+        this.setSpriteMessage("get",`Rendering WAV Audio: ${percent}%`);
+        this.render();
+      };
+      updateProgress(0);
+      const wavBlob=await this.audio.renderSong(song,updateProgress);
       const jsonBlob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
       this.downloadBlob(wavBlob,fileName+".wav");
       this.downloadBlob(jsonBlob,fileName+".8bmm");
