@@ -25,7 +25,10 @@ const TOOLTIP_TEXT = {
   fullplay:"Hotkey: Q",
   lp:"Hotkey: L",
   prev:"Hotkey: left arrow or A",
-  next:"Hotkey: right arrow or D"
+  next:"Hotkey: right arrow or D",
+  save:"Export song file",
+  get:"Export WAV audio",
+  import:"Import song file"
 };
 
 export class MusicMaker {
@@ -134,7 +137,7 @@ export class MusicMaker {
       this.state.name=song.name;
       this.state.bpm=song.bpm;
       this.state.loop=song.loop;
-      this.setSpriteMessage("get","Restored your last session.",3000);
+      this.setSpriteMessage("save","Restored your last session.",3000);
       return true;
     } catch (error) {
       console.error("Could not restore the last 8-Bit Music Maker session.",error);
@@ -163,7 +166,7 @@ export class MusicMaker {
       return true;
     } catch (error) {
       console.error("Could not save the 8-Bit Music Maker session locally.",error);
-      this.setSpriteMessage("get","Local save failed: "+(error.message||error),6000);
+      this.setSpriteMessage("save","Local save failed: "+(error.message||error),6000);
       return false;
     }
   }
@@ -1147,6 +1150,7 @@ export class MusicMaker {
       case "rmpage": this.removePage(); break;
       case "tmp": this.promptTempo(); break;
       case "sample": this.promptSampleSong(); break;
+      case "save": this.exportFile(); break;
       case "get": this.exportSong(); break;
       case "import": this.openSongImport(); break;
       case "help": this.openHelp(); break;
@@ -1233,6 +1237,47 @@ export class MusicMaker {
     return song;
   }
 
+  exportFile() {
+    if (this.state.playingMode || this.state.erasing || this.exportingSong) return;
+    try {
+      const song=normalizeSong({
+        format:"8-bit-music-maker",
+        version:1,
+        name:this.state.name||"Untitled",
+        bpm:this.state.bpm,
+        loop:this.state.loop,
+        pages:this.state.pages
+      });
+      if (!song.pages.some(page=>page.some(value=>NOTE_INFO[value]?.includes("1")))) {
+        this.audio.playEffect("error.wav",0.5);
+        this.setSpriteMessage("save","Place some notes first.",4000);
+        return;
+      }
+
+      const requestedName=window.prompt("Name the exported song file (without the .8bmm extension):",song.name);
+      if (requestedName===null) return;
+      const fileName=requestedName.trim()
+        .replace(/[<>:"/\\|?*\u0000-\u001f]/g,"-")
+        .replace(/\s+/g," ")
+        .replace(/[. ]+$/g,"")
+        .replace(/\.(?:wav|mp3|json|8bmm)$/i,"")
+        .slice(0,120);
+      if (!fileName) {
+        this.audio.playEffect("error.wav",0.5);
+        this.setSpriteMessage("save","Enter a valid file name to export.",4000);
+        return;
+      }
+
+      song.name=fileName;
+      const songBlob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
+      this.downloadBlob(songBlob,fileName+".8bmm");
+      this.audio.playEffect("pop.wav",0.5);
+      this.setSpriteMessage("save",`Exported ${fileName}.8bmm.`,5000);
+    } catch (error) {
+      this.reportError(error,"save");
+    }
+  }
+
   async exportSong() {
     if (this.state.playingMode || this.state.erasing || this.exportingSong) return;
     try {
@@ -1250,13 +1295,13 @@ export class MusicMaker {
         return;
       }
 
-      const requestedName=window.prompt("Name both exported files (without the .wav or .8bmm extension):",song.name);
+      const requestedName=window.prompt("Name the exported WAV file (without the .wav extension):",song.name);
       if (requestedName===null) return;
       const fileName=requestedName.trim()
         .replace(/[<>:"/\\|?*\u0000-\u001f]/g,"-")
         .replace(/\s+/g," ")
         .replace(/[. ]+$/g,"")
-        .replace(/\.(?:wav|mp3|json)$/i,"")
+        .replace(/\.(?:wav|mp3|json|8bmm)$/i,"")
         .slice(0,120);
       if (!fileName) {
         this.audio.playEffect("error.wav",0.5);
@@ -1275,18 +1320,15 @@ export class MusicMaker {
       };
       updateProgress(0);
       const wavBlob=await this.audio.renderSong(song,updateProgress);
-      const jsonBlob=new Blob([JSON.stringify(song,null,2)],{type:"application/json"});
       this.downloadBlob(wavBlob,fileName+".wav");
-      this.downloadBlob(jsonBlob,fileName+".8bmm");
       this.audio.playEffect("pop.wav",0.5);
-      this.setSpriteMessage("get",`Exported ${fileName}.wav and ${fileName}.8bmm.`,5000);
+      this.setSpriteMessage("get",`Exported ${fileName}.wav.`,5000);
     } catch (error) {
       this.reportError(error,"get");
     } finally {
       this.exportingSong=false;
     }
   }
-
   downloadBlob(blob,fileName) {
     const downloadUrl=URL.createObjectURL(blob);
     const link=document.createElement("a");
