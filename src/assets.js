@@ -183,11 +183,14 @@ export const SPRITE_DATA = [
       makeCostume("rmpage-hover", "rmpage/hover.png", 16, 16),
       makeCostume("rmpage-neutral", "rmpage/neutral.png", 16, 16)
     ], { currentCostume: 1 }),
-  makeSprite("get", -47, 1, 24, [
-      makeCostume("get", "get.png", 80, -280)
+  makeSprite("save", -112, -150, 24, [
+      makeCostume("savefile", "savefile.png", 88, 24)
     ], { sounds: ["pop.wav"] }),
-  makeSprite("import", -47, 1, 26, [
-      makeCostume("import", "import.png", -96, -280)
+  makeSprite("get", 0, -150, 25, [
+      makeCostume("exportsong", "exportsong.png", 104, 24)
+    ], { sounds: ["pop.wav"] }),
+  makeSprite("import", 112, -150, 26, [
+      makeCostume("importfile", "importfile.png", 104, 24)
     ], { sounds: ["pop.wav"] }),
   makeSprite("instructions1", 1.4210854715202004e-14, 0, 30, [
       makeCostume("inst1", "instructions1/inst1.png", 480, 360),
