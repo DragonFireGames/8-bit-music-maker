@@ -1289,6 +1289,7 @@ export class MusicMaker {
     if (targetIndex===currentIndex) return;
 
     this.beginHistoryTransaction();
+    this.clearSelection();
     [this.state.pages[currentIndex],this.state.pages[targetIndex]]=
       [this.state.pages[targetIndex],this.state.pages[currentIndex]];
     this.state.currentPageIndex=targetIndex;
