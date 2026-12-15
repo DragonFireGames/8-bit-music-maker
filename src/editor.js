@@ -26,9 +26,9 @@ const TOOLTIP_TEXT = {
   lp:"Hotkey: L",
   prev:"Hotkey: left arrow or A",
   next:"Hotkey: right arrow or D",
-  save:"Export song file (.8bmm)",
+  save:"Export song data (.8bmm)",
   get:"Export audio file (.wav)",
-  import:"Import song file (.8bmm)"
+  import:"Import song data (.8bmm)"
 };
 
 export class MusicMaker {
