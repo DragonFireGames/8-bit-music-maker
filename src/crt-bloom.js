@@ -1,4 +1,4 @@
-/* Posterize
+//* Posterize
 (() => {
   const bitsPerChannel = 3;
   const steps = 2 ** bitsPerChannel;
@@ -30,7 +30,7 @@
 })();
 //*/
 
-//* Posterize + Dither 
+/* Posterize + Dither 
 (() => {
   const bitsPerChannel = 3; // 9-bit RGB (8 steps per channel)
   const ditherStrength = 0.85;
