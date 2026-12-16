@@ -488,7 +488,7 @@
 
   function renderPipeline() {
     scheduledFrame = 0;
-    if (!hasSourceFrame || !sceneTarget || !brightTarget || !blurTarget) return;
+    if (!sceneTarget || !brightTarget || !blurTarget) return;
 
     uploadSourceFrame();
     renderScenePass();
