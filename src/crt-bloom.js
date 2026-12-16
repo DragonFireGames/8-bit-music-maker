@@ -34,10 +34,13 @@
   const SCREEN_SATURATION = 1.04;
   const VIGNETTE_STRENGTH = 0.2;
 
+  // WebGL renders offscreen. A 2D presentation canvas receives the completed
+  // frame synchronously, so the display remains stable without preserveDrawingBuffer.
   const outputCanvas = document.createElement("canvas");
-  outputCanvas.id = "crt-output";
-  outputCanvas.setAttribute("aria-hidden", "true");
-  Object.assign(outputCanvas.style, {
+  const displayCanvas = document.createElement("canvas");
+  displayCanvas.id = "crt-display";
+  displayCanvas.setAttribute("aria-hidden", "true");
+  Object.assign(displayCanvas.style, {
     position: "absolute",
     inset: "0",
     display: "block",
@@ -48,14 +51,23 @@
     opacity: "0"
   });
 
+  const displayContext = displayCanvas.getContext("2d", {
+    alpha: false,
+    desynchronized: true
+  });
+
+  if (!displayContext) {
+    console.warn("CRT pipeline: 2D presentation is unavailable; the original canvas will remain visible.");
+    return;
+  }
+
   const gl = outputCanvas.getContext("webgl", {
     alpha: false,
     antialias: false,
     depth: false,
     stencil: false,
     premultipliedAlpha: false,
-    // The pipeline is event-driven, so retain the last completed frame between edits.
-    preserveDrawingBuffer: true,
+    preserveDrawingBuffer: false,
     powerPreference: "high-performance"
   });
 
@@ -454,6 +466,8 @@
     outputHeight = height;
     outputCanvas.width = width;
     outputCanvas.height = height;
+    displayCanvas.width = width;
+    displayCanvas.height = height;
 
     destroyRenderTarget(sceneTarget);
     destroyRenderTarget(brightTarget);
@@ -541,13 +555,17 @@
     renderBlurPasses();
     compositePass();
 
+    // Copy while the WebGL drawing buffer is still valid. The 2D canvas retains
+    // these pixels between editor events without requiring a permanent render loop.
+    displayContext.drawImage(outputCanvas, 0, 0, outputWidth, outputHeight);
+
     if (!pipelineEnabled) {
       if (getComputedStyle(stage).position === "static") {
         stage.style.position = "relative";
       }
       stage.classList.add("crt-enabled");
       sourceCanvas.style.opacity = "0";
-      outputCanvas.style.opacity = "1";
+      displayCanvas.style.opacity = "1";
       pipelineEnabled = true;
     }
   }
@@ -579,6 +597,7 @@
     window.visualViewport?.removeEventListener("resize", handleResize);
     outputCanvas.removeEventListener("webglcontextlost", handleContextLost);
     sourceCanvas.removeEventListener("musicmaker:frame", scheduleRender);
+    displayCanvas.remove();
     destroyRenderTarget(sceneTarget);
     destroyRenderTarget(brightTarget);
     destroyRenderTarget(blurTarget);
@@ -586,7 +605,6 @@
     sourceCanvas.style.opacity = originalSourceOpacity;
     stage.style.position = originalStagePosition;
     stage.classList.remove("crt-enabled");
-    outputCanvas.remove();
     pipelineEnabled = false;
   }
 
@@ -603,9 +621,8 @@
     }, 120);
   }
 
-  // Attach the output before the first composite pass. Rendering to a detached
-  // WebGL canvas can lose its first frame before it is ever presented.
-  stage.appendChild(outputCanvas);
+  // Attach the retained presentation surface before the first completed frame.
+  stage.appendChild(displayCanvas);
 
   sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
   outputCanvas.addEventListener("webglcontextlost", handleContextLost, false);
