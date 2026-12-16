@@ -21,6 +21,21 @@
   opacity: var(--crt-glow-opacity);
   filter: blur(var(--crt-glow-blur));
   mix-blend-mode: screen;
+  /* Re-cut the scanline gaps after blur so glow cannot fill the transparent bands. */
+  -webkit-mask-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 33.3333%,
+    #fff 33.3333% 100%
+  );
+  -webkit-mask-size: 100% calc(100% / var(--crt-logical-height));
+  -webkit-mask-repeat: repeat;
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 33.3333%,
+    #fff 33.3333% 100%
+  );
+  mask-size: 100% calc(100% / var(--crt-logical-height));
+  mask-repeat: repeat;
 }
 
 #stage.crt-enabled #crt-display {
