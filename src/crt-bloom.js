@@ -14,10 +14,11 @@
     sourceCanvas.height / 2;
   const originalSourceOpacity = sourceCanvas.style.opacity;
   const BLOOM_SCALE = 4;
+  const MAX_OUTPUT_PIXELS = 8_000_000;
   const BLOOM_THRESHOLD = 0.68;
   const BLOOM_KNEE = 0.2;
   const BLOOM_INTENSITY = 0.38;
-  const CURVATURE = 0.014;
+  const CURVATURE = 0.008;
   const SCANLINE_STRENGTH = 0.36;
   const PHOSPHOR_STRENGTH = 0.96;
   const PHOSPHOR_GAP = 0.12;
@@ -394,10 +395,12 @@
 
     const requestedPixelRatio = window.devicePixelRatio || 1;
     const maximumTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const pixelBudgetScale = Math.sqrt(MAX_OUTPUT_PIXELS / (rect.width * rect.height));
     const scale = Math.min(
       requestedPixelRatio,
       maximumTextureSize / rect.width,
-      maximumTextureSize / rect.height
+      maximumTextureSize / rect.height,
+      pixelBudgetScale
     );
     const width = Math.max(1, Math.round(rect.width * scale));
     const height = Math.max(1, Math.round(rect.height * scale));
