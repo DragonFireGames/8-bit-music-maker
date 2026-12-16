@@ -30,4 +30,5 @@ body{
   image-rendering:pixelated;
   touch-action:none;
   outline:none;
+  object-fit: contain;
 }
