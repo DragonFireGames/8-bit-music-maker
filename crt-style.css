@@ -2,8 +2,6 @@
   --crt-logical-width: 480;
   --crt-logical-height: 360;
   --crt-phosphor-triads: 480;
-  --crt-glow-blur: 8px;
-  --crt-glow-opacity: 0.16;
 }
 
 #stage.crt-enabled {
@@ -11,19 +9,14 @@
   overflow: visible;
   background: transparent;
   box-shadow: none;
+  isolation: isolate;
 }
 
 #stage.crt-enabled #main-canvas {
   filter: none;
 }
 
-#stage.crt-enabled #crt-glow {
-  opacity: var(--crt-glow-opacity);
-  filter: blur(var(--crt-glow-blur));
-  mix-blend-mode: screen;
-}
-
-#stage.crt-enabled #crt-display {
+#stage.crt-enabled canvas[id^="crt-phosphor-"] {
   opacity: 1;
-  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
 }
