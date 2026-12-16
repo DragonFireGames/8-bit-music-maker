@@ -130,8 +130,10 @@
         (1.0 - smoothstep(0.0005, 0.00125, damperDistance));
 
       float vignette = 1.0 - 0.2 * smoothstep(0.35, 1.25, length(centered));
-      float edgeFade = smoothstep(0.0, 2.0 / min(uOutputSize.x, uOutputSize.y),
-        1.0 - max(abs(centered.x), abs(centered.y)));
+      // Feather the phosphor image into transparency over a visible edge band.
+      // A one- or two-pixel fade still reads as a hard rectangular frame at this scale.
+      float frameEdgeDistance = 1.0 - max(abs(centered.x), abs(centered.y));
+      float edgeFade = smoothstep(0.0, 0.035, frameEdgeDistance);
 
       float channelIntensity = dot(color, phosphorColor);
       // A gentle emission curve restores midtone brightness while retaining dark detail.
