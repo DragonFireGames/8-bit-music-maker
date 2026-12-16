@@ -54,7 +54,8 @@
     depth: false,
     stencil: false,
     premultipliedAlpha: false,
-    preserveDrawingBuffer: false,
+    // The pipeline is event-driven, so retain the last completed frame between edits.
+    preserveDrawingBuffer: true,
     powerPreference: "high-performance"
   });
 
@@ -545,7 +546,6 @@
         stage.style.position = "relative";
       }
       stage.classList.add("crt-enabled");
-      stage.appendChild(outputCanvas);
       sourceCanvas.style.opacity = "0";
       outputCanvas.style.opacity = "1";
       pipelineEnabled = true;
@@ -602,6 +602,10 @@
       }
     }, 120);
   }
+
+  // Attach the output before the first composite pass. Rendering to a detached
+  // WebGL canvas can lose its first frame before it is ever presented.
+  stage.appendChild(outputCanvas);
 
   sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
   outputCanvas.addEventListener("webglcontextlost", handleContextLost, false);
