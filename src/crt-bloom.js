@@ -26,7 +26,7 @@
   const BLOOM_KNEE = 0.2;
   const BLOOM_INTENSITY = 0.38;
   const CURVATURE = 0.008;
-  const SCANLINE_STRENGTH = 0.36;
+  const SCANLINE_STRENGTH = 0.78;
   const PHOSPHOR_STRENGTH = 1.0;
   const PHOSPHOR_GAP = 0.06;
   const SCREEN_BRIGHTNESS = 1.06;
@@ -127,7 +127,7 @@
     "  // Its count follows the 480×360 logical image, not the 960×720 backing store.",
     "  float linePosition = fract(vUv.y * uLogicalSize.y);",
     "  float lineDistance = abs(linePosition - 0.5) * 2.0;",
-    "  float beamProfile = exp(-lineDistance * lineDistance * 3.2);",
+    "  float beamProfile = exp(-lineDistance * lineDistance * 5.0);",
     "  float scanlineResolution = smoothstep(0.65, 1.15, uOutputSize.y / uLogicalSize.y);",
     "  float beamStrength = uScanlineStrength * scanlineResolution;",
     "  float beam = mix(1.0, 0.36 + 0.64 * beamProfile, beamStrength);",
