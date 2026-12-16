@@ -13,7 +13,7 @@
   const LOGICAL_HEIGHT = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-logical-height")) ||
     sourceCanvas.height / 2;
   const PHOSPHOR_TRIADS = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-phosphor-triads")) ||
-    1290;
+    505;
   const damperWireSetting = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-damper-wire-strength"));
   const DAMPER_WIRE_STRENGTH = Number.isFinite(damperWireSetting)
     ? Math.max(0, Math.min(1, damperWireSetting))
