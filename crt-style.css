@@ -1,7 +1,14 @@
 :root {
-  /* The 960×720 drawing buffer represents a 480×360 logical screen. */
+  /* The 960×720 drawing buffer represents a 480×360 logical image. */
   --crt-logical-width: 480;
   --crt-logical-height: 360;
+
+  /*
+   * Reference aperture-grille pitch: Sony BVM-20G1,
+   * 387 mm active picture width / 0.3 mm grille pitch ≈ 1290 RGB triads.
+   * Change this to emulate a coarser or finer tube.
+   */
+  --crt-phosphor-triads: 1290;
 }
 
 /* These rules only activate after the optional WebGL pipeline initializes. */
