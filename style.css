@@ -7,7 +7,7 @@ html,body{
   height:100%;
   margin:0;
   overflow:hidden;
-  background:#171717;
+  background:radial-gradient(ellipse at center,#121722 0%,#0c0f16 62%,#080a0f 100%);
 }
 
 body{
