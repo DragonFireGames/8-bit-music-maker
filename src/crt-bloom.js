@@ -123,7 +123,7 @@
       float lineDistance = abs(linePhase - 0.5) * 2.0;
       float beamProfile = exp(-lineDistance * lineDistance * 8.0);
       // Keep scanlines visible without throwing away two thirds of the emitted light.
-      float scanlineCoverage = mix(1.0, mix(0.76, 1.0, beamProfile), uScanlineStrength);
+      float scanlineCoverage = mix(1.0, mix(0.48, 1.0, beamProfile), uScanlineStrength);
 
       float damperDistance = min(abs(vUv.y - 1.0 / 3.0), abs(vUv.y - 2.0 / 3.0));
       float damperWire = 1.0 - uDamperWireStrength *
