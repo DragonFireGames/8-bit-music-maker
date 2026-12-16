@@ -78,7 +78,6 @@
   const sceneShaderSource = [
     "precision " + precision + " float;",
     "uniform sampler2D uSource;",
-    "uniform vec2 uSourceTexel;",
     "uniform vec2 uOutputSize;",
     "uniform vec2 uLogicalSize;",
     "uniform float uPhosphorTriads;",
@@ -111,12 +110,15 @@
     "  vec2 curvedPosition = vec2(curvedX, centered.y);",
     "  vec2 sourceUv = curvedPosition * 0.5 + 0.5;",
     "  vec2 safeSourceUv = clamp(sourceUv, 0.0, 1.0);",
-    "  vec2 spotOffset = vec2(uSourceTexel.x * 0.5, 0.0);",
-    "  // A lightweight horizontal slice of the beam's Gaussian point-spread.",
-    "  // The vertical beam profile below supplies the scanline direction.",
-    "  vec3 color = srgbToLinear(texture2D(uSource, safeSourceUv).rgb) * 0.72;",
-    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv + spotOffset, 0.0, 1.0)).rgb) * 0.14;",
-    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv - spotOffset, 0.0, 1.0)).rgb) * 0.14;",
+    "  // Snap to the center of each logical pixel. The source backing canvas is 2×",
+    "  // in each dimension, so this prevents its duplicate texels being treated",
+    "  // as extra image detail or accidentally softening the original pixel art.",
+    "  vec2 logicalPixelUv = (floor(safeSourceUv * uLogicalSize) + 0.5) / uLogicalSize;",
+    "  vec2 spotOffset = vec2(0.14 / uLogicalSize.x, 0.0);",
+    "  // Approximate the horizontal part of the CRT beam's Gaussian spot.",
+    "  vec3 color = srgbToLinear(texture2D(uSource, logicalPixelUv).rgb) * 0.72;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(logicalPixelUv + spotOffset, 0.0, 1.0)).rgb) * 0.14;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(logicalPixelUv - spotOffset, 0.0, 1.0)).rgb) * 0.14;",
     "",
     "  // The raster is scanned in horizontal lines across the physical screen.",
     "  // Its count follows the 480×360 logical image, not the 960×720 backing store.",
@@ -127,6 +129,12 @@
     "  float beamStrength = uScanlineStrength * scanlineResolution;",
     "  float beam = mix(1.0, 0.36 + 0.64 * beamProfile, beamStrength);",
     "  color *= beam;",
+    "",
+    "  // Apply tube drive and colour calibration before spatially separating phosphors.",
+    "  float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));",
+    "  color = mix(vec3(luminance), color, uSaturation);",
+    "  color = (color - vec3(0.18)) * uContrast + vec3(0.18);",
+    "  color *= uBrightness;",
     "",
     "  // Larger aperture-grille tubes use two fine horizontal damper wires.",
     "  // Keep them very subtle: they are only noticeable on bright, uniform areas.",
@@ -151,14 +159,11 @@
     "  float distanceToStripeEdge = min(phosphorPhase, 1.0 - phosphorPhase);",
     "  float stripeCoverage = smoothstep(gapEdge, gapEdge + 0.045, distanceToStripeEdge);",
     "  float maskStrength = uPhosphorStrength * maskResolution;",
-    "  color *= mix(vec3(1.0), phosphorChannel, maskStrength);",
+    "  // Compensate some of the mask's spatial fill factor. Real phosphors",
+    "  // emit much more intensely than the gaps; SDR output cannot fully reproduce",
+    "  // CRT peak luminance, so this is a restrained approximation.",
+    "  color *= mix(vec3(1.0), phosphorChannel * 2.2, maskStrength);",
     "  color *= mix(1.0, stripeCoverage, maskStrength);",
-    "",
-    "  // Keep the colour controls restrained; the CRT itself does not quantize RGB.",
-    "  float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));",
-    "  color = mix(vec3(luminance), color, uSaturation);",
-    "  color = (color - vec3(0.18)) * uContrast + vec3(0.18);",
-    "  color *= uBrightness;",
     "",
     "  float edgeDistance = 1.0 - max(abs(curvedPosition.x), abs(curvedPosition.y));",
     "  float edgeWidth = 2.0 / max(1.0, min(uOutputSize.x, uOutputSize.y));",
@@ -390,7 +395,7 @@
 
   try {
     sceneProgram = createProgram(sceneShaderSource, [
-      "uSource", "uSourceTexel", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uDamperWireStrength", "uCurvature",
+      "uSource", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uDamperWireStrength", "uCurvature",
       "uScanlineStrength", "uPhosphorStrength", "uPhosphorGap",
       "uBrightness", "uContrast", "uSaturation", "uVignetteStrength"
     ]);
@@ -480,7 +485,6 @@
 
   function renderScenePass() {
     bindTexture(sceneProgram, "uSource", sourceTexture, 0);
-    gl.uniform2f(sceneProgram.uniforms.uSourceTexel, 1 / sourceWidth, 1 / sourceHeight);
     gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
     gl.uniform2f(sceneProgram.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     gl.uniform1f(sceneProgram.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
