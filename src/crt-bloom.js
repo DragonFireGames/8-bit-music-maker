@@ -7,8 +7,12 @@
     return;
   }
 
-  const LOGICAL_WIDTH = 480;
-  const LOGICAL_HEIGHT = 360;
+  const CRT_STYLES = getComputedStyle(document.documentElement);
+  const LOGICAL_WIDTH = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-logical-width")) ||
+    sourceCanvas.width / 2;
+  const LOGICAL_HEIGHT = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-logical-height")) ||
+    sourceCanvas.height / 2;
+  const originalSourceOpacity = sourceCanvas.style.opacity;
   const BLOOM_SCALE = 4;
   const BLOOM_THRESHOLD = 0.68;
   const BLOOM_KNEE = 0.2;
@@ -517,30 +521,31 @@
     if (scheduledFrame) cancelAnimationFrame(scheduledFrame);
     scheduledFrame = 0;
     if (resizeObserver) resizeObserver.disconnect();
-    window.removeEventListener("resize", resizeOutput);
-    sourceCanvas.style.opacity = "";
+    window.removeEventListener("resize", handleResize);
+    sourceCanvas.removeEventListener("musicmaker:frame", scheduleRender);
+    destroyRenderTarget(sceneTarget);
+    destroyRenderTarget(brightTarget);
+    destroyRenderTarget(blurTarget);
+    gl.deleteTexture(sourceTexture);
+    sourceCanvas.style.opacity = originalSourceOpacity;
     stage.classList.remove("crt-enabled");
     outputCanvas.remove();
     pipelineEnabled = false;
   }
 
+  function handleResize() {
+    try {
+      resizeOutput();
+    } catch (error) {
+      disablePipeline(error);
+    }
+  }
+
   sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
 
-  resizeObserver = new ResizeObserver(() => {
-    try {
-      resizeOutput();
-    } catch (error) {
-      disablePipeline(error);
-    }
-  });
+  resizeObserver = new ResizeObserver(handleResize);
   resizeObserver.observe(stage);
-  window.addEventListener("resize", () => {
-    try {
-      resizeOutput();
-    } catch (error) {
-      disablePipeline(error);
-    }
-  }, { passive: true });
+  window.addEventListener("resize", handleResize, { passive: true });
 
   try {
     resizeOutput();
