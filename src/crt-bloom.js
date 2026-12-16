@@ -120,10 +120,11 @@
       float stripeCoverage = smoothstep(uPhosphorGap * 0.5, uPhosphorGap * 0.5 + 0.08, edgeDistance);
 
       float linePhase = fract(vUv.y * uLogicalSize.y);
-      float lineDistance = abs(linePhase - 0.5) * 2.0;
-      float beamProfile = exp(-lineDistance * lineDistance * 8.0);
-      // Keep scanlines visible without throwing away two thirds of the emitted light.
-      float scanlineCoverage = mix(1.0, mix(0.48, 1.0, beamProfile), uScanlineStrength);
+      float outputRowsPerLogicalLine = uOutputSize.y / uLogicalSize.y;
+      float outputRowInLogicalLine = floor(linePhase * outputRowsPerLogicalLine);
+      float activeRowsPerLogicalLine = max(1.0, floor(outputRowsPerLogicalLine) - 1.0);
+      // The final output row of each logical line is a fully transparent scanline gap.
+      float scanlineCoverage = 1.0 - step(activeRowsPerLogicalLine - 0.5, outputRowInLogicalLine);
 
       float damperDistance = min(abs(vUv.y - 1.0 / 3.0), abs(vUv.y - 2.0 / 3.0));
       float damperWire = 1.0 - uDamperWireStrength *
