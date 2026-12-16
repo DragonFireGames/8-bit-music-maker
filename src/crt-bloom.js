@@ -279,7 +279,7 @@
       if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
       stage.classList.add("crt-enabled");
       sourceCanvas.style.opacity = "0";
-      glowCanvas.style.opacity = "1";
+      glowCanvas.style.opacity = "";
       outputCanvas.style.opacity = "1";
       pipelineEnabled = true;
     }
