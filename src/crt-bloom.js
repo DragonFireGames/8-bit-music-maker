@@ -34,13 +34,12 @@
   const SCREEN_SATURATION = 1.04;
   const VIGNETTE_STRENGTH = 0.2;
 
-  // WebGL renders offscreen. A 2D presentation canvas receives the completed
-  // frame synchronously, so the display remains stable without preserveDrawingBuffer.
+  // Use the WebGL canvas itself as the display surface. Retaining its drawing
+  // buffer avoids a second canvas copy and keeps event-driven frames visible.
   const outputCanvas = document.createElement("canvas");
-  const displayCanvas = document.createElement("canvas");
-  displayCanvas.id = "crt-display";
-  displayCanvas.setAttribute("aria-hidden", "true");
-  Object.assign(displayCanvas.style, {
+  outputCanvas.id = "crt-display";
+  outputCanvas.setAttribute("aria-hidden", "true");
+  Object.assign(outputCanvas.style, {
     position: "absolute",
     inset: "0",
     display: "block",
@@ -51,23 +50,13 @@
     opacity: "0"
   });
 
-  const displayContext = displayCanvas.getContext("2d", {
-    alpha: false,
-    desynchronized: true
-  });
-
-  if (!displayContext) {
-    console.warn("CRT pipeline: 2D presentation is unavailable; the original canvas will remain visible.");
-    return;
-  }
-
   const gl = outputCanvas.getContext("webgl", {
     alpha: false,
     antialias: false,
     depth: false,
     stencil: false,
     premultipliedAlpha: false,
-    preserveDrawingBuffer: false,
+    preserveDrawingBuffer: true,
     powerPreference: "high-performance"
   });
 
@@ -466,8 +455,6 @@
     outputHeight = height;
     outputCanvas.width = width;
     outputCanvas.height = height;
-    displayCanvas.width = width;
-    displayCanvas.height = height;
 
     destroyRenderTarget(sceneTarget);
     destroyRenderTarget(brightTarget);
@@ -555,9 +542,9 @@
     renderBlurPasses();
     compositePass();
 
-    // Copy while the WebGL drawing buffer is still valid. The 2D canvas retains
-    // these pixels between editor events without requiring a permanent render loop.
-    displayContext.drawImage(outputCanvas, 0, 0, outputWidth, outputHeight);
+    // Submit the completed frame to the visible WebGL canvas. Its drawing buffer
+    // is retained, so no continuous animation loop or cross-context copy is needed.
+    gl.flush();
 
     if (!pipelineEnabled) {
       if (getComputedStyle(stage).position === "static") {
@@ -565,7 +552,7 @@
       }
       stage.classList.add("crt-enabled");
       sourceCanvas.style.opacity = "0";
-      displayCanvas.style.opacity = "1";
+      outputCanvas.style.opacity = "1";
       pipelineEnabled = true;
     }
   }
@@ -597,7 +584,7 @@
     window.visualViewport?.removeEventListener("resize", handleResize);
     outputCanvas.removeEventListener("webglcontextlost", handleContextLost);
     sourceCanvas.removeEventListener("musicmaker:frame", scheduleRender);
-    displayCanvas.remove();
+    outputCanvas.remove();
     destroyRenderTarget(sceneTarget);
     destroyRenderTarget(brightTarget);
     destroyRenderTarget(blurTarget);
@@ -621,8 +608,8 @@
     }, 120);
   }
 
-  // Attach the retained presentation surface before the first completed frame.
-  stage.appendChild(displayCanvas);
+  // Attach the display surface before the first completed frame, but keep it hidden.
+  stage.appendChild(outputCanvas);
 
   sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
   outputCanvas.addEventListener("webglcontextlost", handleContextLost, false);
