@@ -271,8 +271,12 @@
     gl.flush();
 
     if (glowContext) {
+      // Copy the actual RGB phosphor emissions, not a luminance/white mask.
+      // The 2D canvas premultiplies the transparent source correctly before CSS blur.
       glowContext.clearRect(0, 0, outputWidth, outputHeight);
+      glowContext.globalCompositeOperation = "copy";
       glowContext.drawImage(outputCanvas, 0, 0);
+      glowContext.globalCompositeOperation = "source-over";
     }
 
     if (!pipelineEnabled) {
