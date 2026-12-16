@@ -8,6 +8,7 @@
 
 #stage.crt-enabled {
   position: relative;
+  isolation: isolate;
   overflow: visible;
   background: transparent;
   box-shadow: none;
