@@ -23,8 +23,6 @@
   const layers = [];
   let pipelineEnabled = false;
   let scheduledFrame = 0;
-  let sourceWidth = 0;
-  let sourceHeight = 0;
 
   const vertexShaderSource = `
     attribute vec2 aPosition;
@@ -130,36 +128,6 @@
     return shader;
   }
 
-  function createProgram(gl) {
-    const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
-    const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const error = gl.getProgramInfoLog(program) || "Unknown shader linking error.";
-      gl.deleteProgram(program);
-      throw new Error("CRT shader program linking failed: " + error);
-    }
-
-    const uniformNames = [
-      "uSource", "uLogicalSize", "uPhosphorTriads", "uChannel", "uCurvature",
-      "uScanlineStrength", "uPhosphorGap", "uBrightness", "uContrast",
-      "uSaturation", "uPosterizeLevels", "uDamperWireStrength", "uEmissionGain"
-    ];
-    const uniforms = {};
-    for (const name of uniformNames) uniforms[name] = gl.getUniformLocation(program, name);
-
-    return {
-      handle: program,
-      positionLocation: gl.getAttribLocation(program, "aPosition"),
-      uniforms
-    };
-  }
 
   function createLayer(channel) {
     const canvas = document.createElement("canvas");
@@ -193,7 +161,6 @@
       ? "highp"
       : "mediump";
     const shader = precision === "highp" ? fragmentShaderSource : fragmentShaderSource.replace("precision highp float;", "precision mediump float;");
-    const originalFragmentShaderSource = fragmentShaderSource;
     const fragment = createShader(gl, gl.FRAGMENT_SHADER, shader);
     const vertex = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
     const programHandle = gl.createProgram();
