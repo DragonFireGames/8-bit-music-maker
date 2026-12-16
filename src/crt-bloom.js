@@ -21,7 +21,9 @@
   const originalSourceOpacity = sourceCanvas.style.opacity;
   const originalStagePosition = stage.style.position;
   const BLOOM_SCALE = 4;
-  const MAX_OUTPUT_PIXELS = 8_000_000;
+  // Keep CRT detail independent of the CSS display size so browser zoom can reveal it.
+  const OUTPUT_SCALE = 4;
+  const MAX_OUTPUT_PIXELS = 12_000_000;
   const BLOOM_THRESHOLD = 0.68;
   const BLOOM_KNEE = 0.2;
   const BLOOM_INTENSITY = 0.38;
@@ -156,10 +158,9 @@
     "    1.0 - step(0.5, abs(channelIndex - 1.0)),",
     "    1.0 - step(0.5, abs(channelIndex - 2.0))",
     "  );",
-    "  float subpixelPitch = uOutputSize.x / (uPhosphorTriads * 3.0);",
-    "  // Fade the grille into its spatial average when an RGB stripe is too narrow to resolve.",
-    "  // Below roughly two output pixels per phosphor stripe, a hard mask aliases into moire.",
-    "  float maskResolution = smoothstep(1.25, 2.25, subpixelPitch);",
+    "  // The fixed supersampled output keeps the grille resolved without changing its",
+    "  // contrast as the browser viewport or pinch-zoom scale changes.",
+    "  float maskResolution = 1.0;",
     "  float gapEdge = uPhosphorGap * 0.5;",
     "  float distanceToStripeEdge = min(phosphorPhase, 1.0 - phosphorPhase);",
     "  float stripeCoverage = smoothstep(gapEdge, gapEdge + 0.045, distanceToStripeEdge);",
@@ -291,8 +292,6 @@
   let hasSourceFrame = false;
   let pipelineEnabled = false;
   let scheduledFrame = 0;
-  let resizeTimer = 0;
-  let resizeObserver = null;
 
   const sourceTexture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
@@ -436,20 +435,20 @@
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 
   function resizeOutput() {
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-
-    const requestedPixelRatio = window.devicePixelRatio || 1;
+    // Tie the backing resolution to the editor source, not CSS size or devicePixelRatio.
+    // Viewport resizing and pinch zoom then scale this same detailed image.
     const maximumTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    const pixelBudgetScale = Math.sqrt(MAX_OUTPUT_PIXELS / (rect.width * rect.height));
+    const pixelBudgetScale = Math.sqrt(
+      MAX_OUTPUT_PIXELS / (sourceCanvas.width * sourceCanvas.height)
+    );
     const scale = Math.min(
-      requestedPixelRatio,
-      maximumTextureSize / rect.width,
-      maximumTextureSize / rect.height,
+      OUTPUT_SCALE,
+      maximumTextureSize / sourceCanvas.width,
+      maximumTextureSize / sourceCanvas.height,
       pixelBudgetScale
     );
-    const width = Math.max(1, Math.round(rect.width * scale));
-    const height = Math.max(1, Math.round(rect.height * scale));
+    const width = Math.max(1, Math.round(sourceCanvas.width * scale));
+    const height = Math.max(1, Math.round(sourceCanvas.height * scale));
 
     if (width === outputWidth && height === outputHeight) return;
 
@@ -583,11 +582,6 @@
     console.error("CRT pipeline failed; restoring the original editor canvas.", error);
     if (scheduledFrame) cancelAnimationFrame(scheduledFrame);
     scheduledFrame = 0;
-    if (resizeTimer) window.clearTimeout(resizeTimer);
-    resizeTimer = 0;
-    if (resizeObserver) resizeObserver.disconnect();
-    window.removeEventListener("resize", handleResize);
-    window.visualViewport?.removeEventListener("resize", handleResize);
     outputCanvas.removeEventListener("webglcontextlost", handleContextLost);
     sourceCanvas.removeEventListener("musicmaker:frame", scheduleRender);
     outputCanvas.remove();
@@ -601,29 +595,11 @@
     pipelineEnabled = false;
   }
 
-  function handleResize() {
-    // Avoid reallocating full-resolution GPU buffers during continuous pinch zoom.
-    if (resizeTimer) window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => {
-      resizeTimer = 0;
-      try {
-        resizeOutput();
-      } catch (error) {
-        disablePipeline(error);
-      }
-    }, 120);
-  }
-
   // Attach the display surface before the first completed frame, but keep it hidden.
   stage.appendChild(outputCanvas);
 
   sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
   outputCanvas.addEventListener("webglcontextlost", handleContextLost, false);
-
-  resizeObserver = new ResizeObserver(handleResize);
-  resizeObserver.observe(stage);
-  window.addEventListener("resize", handleResize, { passive: true });
-  window.visualViewport?.addEventListener("resize", handleResize, { passive: true });
 
   try {
     resizeOutput();
