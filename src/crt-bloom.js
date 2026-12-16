@@ -99,18 +99,20 @@
       float edgeFade = smoothstep(0.0, 0.035, frameEdgeDistance);
 
       float channelValue = uChannel < 0.5 ? color.r : (uChannel < 1.5 ? color.g : color.b);
-      float emittedIntensity = pow(max(channelValue, 0.0), 0.62) * uEmissionGain;
+      // Compensate for each phosphor occupying one third of its RGB triad.
+      // Keep the emitted channel premultiplied and bounded for browser blending.
+      float emittedIntensity = clamp(pow(max(channelValue, 0.0), 0.62) * uEmissionGain * 3.0, 0.0, 1.0);
       float phosphorCoverage = selectedStripe * stripeCoverage * scanlineCoverage *
         damperWire * vignette * edgeFade;
-      float alpha = phosphorCoverage * step(0.0001, emittedIntensity);
+      float alpha = phosphorCoverage * emittedIntensity;
 
       vec3 phosphorColor = uChannel < 0.5
         ? vec3(1.0, 0.0, 0.0)
         : (uChannel < 1.5 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0));
 
-      // Keep intensity in RGB and coverage in alpha. The browser's opacity
-      // filter compensates the one-third triad fill factor after rasterization.
-      gl_FragColor = vec4(phosphorColor * emittedIntensity * phosphorCoverage, alpha);
+      // Premultiplied channel emission avoids the desaturation caused by
+      // treating the phosphor mask as a separate translucent white layer.
+      gl_FragColor = vec4(phosphorColor * alpha, alpha);
     }
   `;
 
