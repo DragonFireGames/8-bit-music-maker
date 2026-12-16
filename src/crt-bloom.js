@@ -3,57 +3,39 @@
   const stage = sourceCanvas?.parentElement;
 
   if (!sourceCanvas || !stage) {
-    console.warn("CRT pipeline: #main-canvas or its stage is missing.");
+    console.warn("CRT phosphor layer: #main-canvas or its stage is missing.");
     return;
   }
 
-  const CRT_STYLES = getComputedStyle(document.documentElement);
-  const LOGICAL_WIDTH = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-logical-width")) ||
-    sourceCanvas.width / 2;
-  const LOGICAL_HEIGHT = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-logical-height")) ||
-    sourceCanvas.height / 2;
-  const PHOSPHOR_TRIADS = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-phosphor-triads")) ||
-    505;
-  const damperWireSetting = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-damper-wire-strength"));
-  const DAMPER_WIRE_STRENGTH = Number.isFinite(damperWireSetting)
-    ? Math.max(0, Math.min(1, damperWireSetting))
-    : 0.03;
-  const originalSourceOpacity = sourceCanvas.style.opacity;
-  const originalStagePosition = stage.style.position;
-  const BLOOM_SCALE = 4;
-  // Keep CRT detail independent of the CSS display size so browser zoom can reveal it.
+  const style = getComputedStyle(document.documentElement);
+  const LOGICAL_WIDTH = Number.parseFloat(style.getPropertyValue("--crt-logical-width")) || sourceCanvas.width / 2;
+  const LOGICAL_HEIGHT = Number.parseFloat(style.getPropertyValue("--crt-logical-height")) || sourceCanvas.height / 2;
+  const PHOSPHOR_TRIADS = Number.parseFloat(style.getPropertyValue("--crt-phosphor-triads")) || LOGICAL_WIDTH;
   const OUTPUT_SCALE = 3;
   const MAX_OUTPUT_PIXELS = 12_000_000;
-  const BLOOM_THRESHOLD = 0.68;
-  const BLOOM_KNEE = 0.2;
-  const BLOOM_INTENSITY = 0.38;
-  const CURVATURE = 0.008;
-  const SCANLINE_STRENGTH = 1.0;
-  const PHOSPHOR_STRENGTH = 1.0;
-  const PHOSPHOR_GAP = 0.06;
-  const SCREEN_BRIGHTNESS = 1.06;
-  const SCREEN_CONTRAST = 1.06;
-  const SCREEN_SATURATION = 1.04;
-  const VIGNETTE_STRENGTH = 0.2;
+  const originalSourceOpacity = sourceCanvas.style.opacity;
+  const originalStagePosition = stage.style.position;
 
-  // Use the WebGL canvas itself as the display surface. Retaining its drawing
-  // buffer avoids a second canvas copy and keeps event-driven frames visible.
   const outputCanvas = document.createElement("canvas");
   outputCanvas.id = "crt-display";
   outputCanvas.setAttribute("aria-hidden", "true");
   Object.assign(outputCanvas.style, {
-    position: "absolute",
-    inset: "0",
-    display: "block",
-    width: "100%",
-    height: "100%",
-    pointerEvents: "none",
-    zIndex: "2",
-    opacity: "0"
+    position: "absolute", inset: "0", display: "block",
+    width: "100%", height: "100%", pointerEvents: "none",
+    zIndex: "2", opacity: "0"
+  });
+
+  const glowCanvas = document.createElement("canvas");
+  glowCanvas.id = "crt-glow";
+  glowCanvas.setAttribute("aria-hidden", "true");
+  Object.assign(glowCanvas.style, {
+    position: "absolute", inset: "0", display: "block",
+    width: "100%", height: "100%", pointerEvents: "none",
+    zIndex: "1", opacity: "0"
   });
 
   const gl = outputCanvas.getContext("webgl", {
-    alpha: false,
+    alpha: true,
     antialias: false,
     depth: false,
     stencil: false,
@@ -63,7 +45,7 @@
   });
 
   if (!gl) {
-    console.warn("CRT pipeline: WebGL is unavailable; the original canvas will remain visible.");
+    console.warn("CRT phosphor layer: WebGL is unavailable; the original editor canvas will remain visible.");
     return;
   }
 
@@ -71,238 +53,107 @@
     ? "highp"
     : "mediump";
 
-  const vertexShaderSource = [
-    "attribute vec2 aPosition;",
-    "varying vec2 vUv;",
-    "void main() {",
-    "  vUv = aPosition * 0.5 + 0.5;",
-    "  gl_Position = vec4(aPosition, 0.0, 1.0);",
-    "}"
-  ].join("\n");
+  const vertexShaderSource = `
+    attribute vec2 aPosition;
+    varying vec2 vUv;
 
-  const sceneShaderSource = [
-    "precision " + precision + " float;",
-    "uniform sampler2D uSource;",
-    "uniform vec2 uOutputSize;",
-    "uniform vec2 uLogicalSize;",
-    "uniform float uPhosphorTriads;",
-    "uniform float uDamperWireStrength;",
-    "uniform float uCurvature;",
-    "uniform float uScanlineStrength;",
-    "uniform float uPhosphorStrength;",
-    "uniform float uPhosphorGap;",
-    "uniform float uBrightness;",
-    "uniform float uContrast;",
-    "uniform float uSaturation;",
-    "uniform float uVignetteStrength;",
-    "varying vec2 vUv;",
-    "vec3 srgbToLinear(vec3 value) {",
-    "  vec3 low = value / 12.92;",
-    "  vec3 high = pow((value + 0.055) / 1.055, vec3(2.4));",
-    "  return mix(high, low, 1.0 - step(vec3(0.04045), value));",
-    "}",
-    "vec3 linearToSrgb(vec3 value) {",
-    "  value = max(value, vec3(0.0));",
-    "  vec3 low = value * 12.92;",
-    "  vec3 high = 1.055 * pow(value, vec3(1.0 / 2.4)) - 0.055;",
-    "  return clamp(mix(high, low, 1.0 - step(vec3(0.0031308), value)), 0.0, 1.0);",
-    "}",
-    "void main() {",
-    "  vec2 centered = vUv * 2.0 - 1.0;",
-    "  // Trinitron-style aperture-grille geometry: cylindrical, not spherical.",
-    "  // The tube face curves horizontally but is flat vertically.",
-    "  float curvedX = centered.x * (1.0 + uCurvature * centered.x * centered.x);",
-    "  vec2 curvedPosition = vec2(curvedX, centered.y);",
-    "  vec2 sourceUv = curvedPosition * 0.5 + 0.5;",
-    "  vec2 safeSourceUv = clamp(sourceUv, 0.0, 1.0);",
-    "  // Snap to the center of each logical pixel. The source backing canvas is 2×",
-    "  // in each dimension, so this prevents its duplicate texels being treated",
-    "  // as extra image detail or accidentally softening the original pixel art.",
-    "  vec2 logicalPixelUv = (floor(safeSourceUv * uLogicalSize) + 0.5) / uLogicalSize;",
-    "  vec2 spotOffset = vec2(0.45 / uLogicalSize.x, 0.0);",
-    "  // Consumer CRT reference: about 0.45 mm beam diameter on a 0.8 mm stripe pitch.",
-    "  vec3 color = srgbToLinear(texture2D(uSource, logicalPixelUv).rgb) * 0.72;",
-    "  color += srgbToLinear(texture2D(uSource, clamp(logicalPixelUv + spotOffset, 0.0, 1.0)).rgb) * 0.14;",
-    "  color += srgbToLinear(texture2D(uSource, clamp(logicalPixelUv - spotOffset, 0.0, 1.0)).rgb) * 0.14;",
-    "",
-    "  // The raster is scanned in horizontal lines across the physical screen.",
-    "  // Its count follows the 480×360 logical image, not the 960×720 backing store.",
-    "  float linePosition = fract(vUv.y * uLogicalSize.y);",
-    "  float lineDistance = abs(linePosition - 0.5) * 2.0;",
-    "  float beamProfile = exp(-lineDistance * lineDistance * 8.0);",
-    "  float scanlineResolution = smoothstep(1.5, 2.5, uOutputSize.y / uLogicalSize.y);",
-    "  float beamStrength = uScanlineStrength * scanlineResolution;",
-    "  float beam = mix(1.0, 0.22 + 0.78 * beamProfile, beamStrength);",
-    "  color *= beam;",
-    "",
-    "  // Apply tube drive and colour calibration before spatially separating phosphors.",
-    "  float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));",
-    "  color = mix(vec3(luminance), color, uSaturation);",
-    "  color = (color - vec3(0.18)) * uContrast + vec3(0.18);",
-    "  color *= uBrightness;",
-    "",
-    "  // Larger aperture-grille tubes use two fine horizontal damper wires.",
-    "  // Keep them very subtle: they are only noticeable on bright, uniform areas.",
-    "  float damperDistance = min(abs(vUv.y - 1.0 / 3.0), abs(vUv.y - 2.0 / 3.0));",
-    "  float damperWire = 1.0 - uDamperWireStrength * (1.0 - smoothstep(0.0005, 0.00125, damperDistance));",
-    "  color *= damperWire;",
-    "",
-    "  // Vertical RGB phosphor stripes are fixed to the tube face, not the source pixels.",
-    "  // Their pitch is independent of input resolution and is measured in output pixels.",
-    "  float phosphorPosition = vUv.x * uPhosphorTriads * 3.0;",
-    "  float phosphorIndex = floor(phosphorPosition);",
-    "  float phosphorPhase = fract(phosphorPosition);",
-    "  float channelIndex = mod(phosphorIndex, 3.0);",
-    "  vec3 phosphorChannel = vec3(",
-    "    1.0 - step(0.5, abs(channelIndex - 0.0)),",
-    "    1.0 - step(0.5, abs(channelIndex - 1.0)),",
-    "    1.0 - step(0.5, abs(channelIndex - 2.0))",
-    "  );",
-    "  // One RGB triad maps to one logical source pixel; the output is three",
-    "  // horizontal samples per logical pixel, so each phosphor stripe has its own texel.",
-    "  float maskResolution = 1.0;",
-    "  float gapEdge = uPhosphorGap * 0.5;",
-    "  float distanceToStripeEdge = min(phosphorPhase, 1.0 - phosphorPhase);",
-    "  float stripeCoverage = smoothstep(gapEdge, gapEdge + 0.045, distanceToStripeEdge);",
-    "  float maskStrength = uPhosphorStrength * maskResolution;",
-    "  // Compensate some of the mask's spatial fill factor. Real phosphors",
-    "  // emit much more intensely than the gaps; SDR output cannot fully reproduce",
-    "  // CRT peak luminance, so this is a restrained approximation.",
-    "  color *= mix(vec3(1.0), phosphorChannel * 2.2, maskStrength);",
-    "  color *= mix(1.0, stripeCoverage, maskStrength);",
-    "",
-    "  float edgeDistance = 1.0 - max(abs(curvedPosition.x), abs(curvedPosition.y));",
-    "  float edgeWidth = 2.0 / max(1.0, min(uOutputSize.x, uOutputSize.y));",
-    "  float screenEdge = smoothstep(0.0, edgeWidth, edgeDistance);",
-    "  float vignette = 1.0 - uVignetteStrength * smoothstep(0.35, 1.25, length(centered));",
-    "  color *= screenEdge * vignette;",
-    "",
-    "  gl_FragColor = vec4(linearToSrgb(color), 1.0);",
-    "}"
-  ].join("\n");
+    void main() {
+      vUv = aPosition * 0.5 + 0.5;
+      gl_Position = vec4(aPosition, 0.0, 1.0);
+    }
+  `;
 
-  const brightPassShaderSource = [
-    "precision " + precision + " float;",
-    "uniform sampler2D uScene;",
-    "uniform vec2 uSceneTexel;",
-    "uniform float uThreshold;",
-    "uniform float uKnee;",
-    "varying vec2 vUv;",
-    "vec3 srgbToLinear(vec3 value) {",
-    "  vec3 low = value / 12.92;",
-    "  vec3 high = pow((value + 0.055) / 1.055, vec3(2.4));",
-    "  return mix(high, low, 1.0 - step(vec3(0.04045), value));",
-    "}",
-    "vec3 linearToSrgb(vec3 value) {",
-    "  value = max(value, vec3(0.0));",
-    "  vec3 low = value * 12.92;",
-    "  vec3 high = 1.055 * pow(value, vec3(1.0 / 2.4)) - 0.055;",
-    "  return clamp(mix(high, low, 1.0 - step(vec3(0.0031308), value)), 0.0, 1.0);",
-    "}",
-    "vec3 brightSample(vec2 uv) {",
-    "  vec3 color = srgbToLinear(texture2D(uScene, clamp(uv, 0.0, 1.0)).rgb);",
-    "  float brightness = max(color.r, max(color.g, color.b));",
-    "  float contribution = smoothstep(uThreshold - uKnee, uThreshold + uKnee, brightness);",
-    "  return color * contribution;",
-    "}",
-    "void main() {",
-    "  vec2 texel = uSceneTexel;",
-    "  vec3 color = vec3(0.0);",
-    "  color += brightSample(vUv + texel * vec2(-1.5, -1.5));",
-    "  color += brightSample(vUv + texel * vec2(-0.5, -1.5));",
-    "  color += brightSample(vUv + texel * vec2( 0.5, -1.5));",
-    "  color += brightSample(vUv + texel * vec2( 1.5, -1.5));",
-    "  color += brightSample(vUv + texel * vec2(-1.5, -0.5));",
-    "  color += brightSample(vUv + texel * vec2(-0.5, -0.5));",
-    "  color += brightSample(vUv + texel * vec2( 0.5, -0.5));",
-    "  color += brightSample(vUv + texel * vec2( 1.5, -0.5));",
-    "  color += brightSample(vUv + texel * vec2(-1.5,  0.5));",
-    "  color += brightSample(vUv + texel * vec2(-0.5,  0.5));",
-    "  color += brightSample(vUv + texel * vec2( 0.5,  0.5));",
-    "  color += brightSample(vUv + texel * vec2( 1.5,  0.5));",
-    "  color += brightSample(vUv + texel * vec2(-1.5,  1.5));",
-    "  color += brightSample(vUv + texel * vec2(-0.5,  1.5));",
-    "  color += brightSample(vUv + texel * vec2( 0.5,  1.5));",
-    "  color += brightSample(vUv + texel * vec2( 1.5,  1.5));",
-    "  gl_FragColor = vec4(linearToSrgb(color / 16.0), 1.0);",
-    "}"
-  ].join("\n");
+  const sceneShaderSource = `
+    precision ${precision} float;
 
-  const blurShaderSource = [
-    "precision " + precision + " float;",
-    "uniform sampler2D uImage;",
-    "uniform vec2 uTexel;",
-    "uniform vec2 uDirection;",
-    "uniform float uRadius;",
-    "varying vec2 vUv;",
-    "vec3 srgbToLinear(vec3 value) {",
-    "  vec3 low = value / 12.92;",
-    "  vec3 high = pow((value + 0.055) / 1.055, vec3(2.4));",
-    "  return mix(high, low, 1.0 - step(vec3(0.04045), value));",
-    "}",
-    "vec3 linearToSrgb(vec3 value) {",
-    "  value = max(value, vec3(0.0));",
-    "  vec3 low = value * 12.92;",
-    "  vec3 high = 1.055 * pow(value, vec3(1.0 / 2.4)) - 0.055;",
-    "  return clamp(mix(high, low, 1.0 - step(vec3(0.0031308), value)), 0.0, 1.0);",
-    "}",
-    "void main() {",
-    "  vec2 stepUv = uTexel * uDirection * uRadius;",
-    "  vec3 color = srgbToLinear(texture2D(uImage, vUv).rgb) * 0.40;",
-    "  color += srgbToLinear(texture2D(uImage, vUv + stepUv).rgb) * 0.24;",
-    "  color += srgbToLinear(texture2D(uImage, vUv - stepUv).rgb) * 0.24;",
-    "  color += srgbToLinear(texture2D(uImage, vUv + stepUv * 2.0).rgb) * 0.06;",
-    "  color += srgbToLinear(texture2D(uImage, vUv - stepUv * 2.0).rgb) * 0.06;",
-    "  gl_FragColor = vec4(linearToSrgb(color), 1.0);",
-    "}"
-  ].join("\n");
+    uniform sampler2D uSource;
+    uniform vec2 uLogicalSize;
+    uniform vec2 uOutputSize;
+    uniform float uPhosphorTriads;
+    uniform float uCurvature;
+    uniform float uScanlineStrength;
+    uniform float uPhosphorGap;
+    uniform float uBrightness;
+    uniform float uContrast;
+    uniform float uSaturation;
+    uniform float uPosterizeLevels;
+    uniform float uDamperWireStrength;
 
-  const compositeShaderSource = [
-    "precision " + precision + " float;",
-    "uniform sampler2D uScene;",
-    "uniform sampler2D uBloom;",
-    "uniform float uBloomIntensity;",
-    "varying vec2 vUv;",
-    "vec3 srgbToLinear(vec3 value) {",
-    "  vec3 low = value / 12.92;",
-    "  vec3 high = pow((value + 0.055) / 1.055, vec3(2.4));",
-    "  return mix(high, low, 1.0 - step(vec3(0.04045), value));",
-    "}",
-    "vec3 linearToSrgb(vec3 value) {",
-    "  value = max(value, vec3(0.0));",
-    "  vec3 low = value * 12.92;",
-    "  vec3 high = 1.055 * pow(value, vec3(1.0 / 2.4)) - 0.055;",
-    "  return clamp(mix(high, low, 1.0 - step(vec3(0.0031308), value)), 0.0, 1.0);",
-    "}",
-    "void main() {",
-    "  vec3 base = srgbToLinear(texture2D(uScene, vUv).rgb);",
-    "  vec3 bloom = srgbToLinear(texture2D(uBloom, vUv).rgb);",
-    "  vec3 color = base + bloom * uBloomIntensity;",
-    "  gl_FragColor = vec4(linearToSrgb(color), 1.0);",
-    "}"
-  ].join("\n");
+    varying vec2 vUv;
 
-  let sceneTarget = null;
-  let brightTarget = null;
-  let blurTarget = null;
+    vec3 posterize(vec3 color, float levels) {
+      return floor(clamp(color, 0.0, 1.0) * (levels - 1.0) + 0.5) / (levels - 1.0);
+    }
+
+    void main() {
+      vec2 centered = vUv * 2.0 - 1.0;
+      float curvedX = centered.x * (1.0 + uCurvature * centered.x * centered.x);
+      vec2 sourceUv = vec2(curvedX, centered.y) * 0.5 + 0.5;
+
+      if (sourceUv.x < 0.0 || sourceUv.x > 1.0 || sourceUv.y < 0.0 || sourceUv.y > 1.0) {
+        gl_FragColor = vec4(0.0);
+        return;
+      }
+
+      vec2 logicalPixel = floor(sourceUv * uLogicalSize);
+      logicalPixel = min(logicalPixel, uLogicalSize - 1.0);
+      vec2 sampleUv = (logicalPixel + 0.5) / uLogicalSize;
+      vec3 color = texture2D(uSource, sampleUv).rgb;
+
+      float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
+      color = mix(vec3(luminance), color, uSaturation);
+      color = (color - vec3(0.18)) * uContrast + vec3(0.18);
+      color = posterize(clamp(color * uBrightness, 0.0, 1.0), uPosterizeLevels);
+
+      float stripePosition = vUv.x * uPhosphorTriads * 3.0;
+      float stripeIndex = floor(stripePosition);
+      float stripePhase = fract(stripePosition);
+      float channelIndex = mod(stripeIndex, 3.0);
+      vec3 phosphorColor = vec3(
+        1.0 - step(0.5, abs(channelIndex - 0.0)),
+        1.0 - step(0.5, abs(channelIndex - 1.0)),
+        1.0 - step(0.5, abs(channelIndex - 2.0))
+      );
+
+      float edgeDistance = min(stripePhase, 1.0 - stripePhase);
+      float stripeCoverage = smoothstep(uPhosphorGap * 0.5, uPhosphorGap * 0.5 + 0.08, edgeDistance);
+
+      float linePhase = fract(vUv.y * uLogicalSize.y);
+      float lineDistance = abs(linePhase - 0.5) * 2.0;
+      float beamProfile = exp(-lineDistance * lineDistance * 8.0);
+      float scanlineCoverage = mix(1.0, smoothstep(0.12, 0.42, beamProfile), uScanlineStrength);
+
+      float damperDistance = min(abs(vUv.y - 1.0 / 3.0), abs(vUv.y - 2.0 / 3.0));
+      float damperWire = 1.0 - uDamperWireStrength *
+        (1.0 - smoothstep(0.0005, 0.00125, damperDistance));
+
+      float vignette = 1.0 - 0.2 * smoothstep(0.35, 1.25, length(centered));
+      float edgeFade = smoothstep(0.0, 2.0 / min(uOutputSize.x, uOutputSize.y),
+        1.0 - max(abs(centered.x), abs(centered.y)));
+
+      float channelIntensity = dot(color, phosphorColor);
+      float alpha = channelIntensity * stripeCoverage * scanlineCoverage *
+        damperWire * vignette * edgeFade;
+
+      // Straight-alpha RGB phosphor: hue is the channel; alpha is its intensity.
+      gl_FragColor = vec4(phosphorColor, clamp(alpha, 0.0, 1.0));
+    }
+  `;
+
+  let sceneProgram = null;
+  let quadBuffer = null;
+  let sourceTexture = null;
   let outputWidth = 0;
   let outputHeight = 0;
   let sourceWidth = 0;
   let sourceHeight = 0;
-  let hasSourceFrame = false;
   let pipelineEnabled = false;
   let scheduledFrame = 0;
+  let glowContext = null;
 
-  const sourceTexture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-
-  function createShader(type, source) {
+  function createShader(type, shaderSource) {
     const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
+    gl.shaderSource(shader, shaderSource);
     gl.compileShader(shader);
 
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
@@ -332,9 +183,7 @@
     }
 
     const uniforms = {};
-    for (const name of uniformNames) {
-      uniforms[name] = gl.getUniformLocation(program, name);
-    }
+    for (const name of uniformNames) uniforms[name] = gl.getUniformLocation(program, name);
 
     return {
       handle: program,
@@ -343,131 +192,34 @@
     };
   }
 
-  function createRenderTarget(width, height) {
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-
-    const framebuffer = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-
-    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-    if (status !== gl.FRAMEBUFFER_COMPLETE) {
-      gl.deleteFramebuffer(framebuffer);
-      gl.deleteTexture(texture);
-      throw new Error("CRT render target is incomplete (status " + status + ").");
-    }
-
-    return { texture, framebuffer, width, height };
-  }
-
-  function destroyRenderTarget(target) {
-    if (!target) return;
-    gl.deleteFramebuffer(target.framebuffer);
-    gl.deleteTexture(target.texture);
-  }
-
-  function bindProgram(program) {
-    gl.useProgram(program.handle);
+  function bindProgram() {
+    gl.useProgram(sceneProgram.handle);
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
-    gl.enableVertexAttribArray(program.positionLocation);
-    gl.vertexAttribPointer(program.positionLocation, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(sceneProgram.positionLocation);
+    gl.vertexAttribPointer(sceneProgram.positionLocation, 2, gl.FLOAT, false, 0, 0);
   }
-
-  function bindTexture(program, uniformName, texture, unit) {
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.uniform1i(program.uniforms[uniformName], unit);
-  }
-
-  function drawPass(target, program, width, height) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.framebuffer : null);
-    gl.viewport(0, 0, width, height);
-    bindProgram(program);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  }
-
-  let sceneProgram;
-  let brightPassProgram;
-  let blurProgram;
-  let compositeProgram;
-
-  try {
-    sceneProgram = createProgram(sceneShaderSource, [
-      "uSource", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uDamperWireStrength", "uCurvature",
-      "uScanlineStrength", "uPhosphorStrength", "uPhosphorGap",
-      "uBrightness", "uContrast", "uSaturation", "uVignetteStrength"
-    ]);
-
-    brightPassProgram = createProgram(brightPassShaderSource, [
-      "uScene", "uSceneTexel", "uThreshold", "uKnee"
-    ]);
-
-    blurProgram = createProgram(blurShaderSource, [
-      "uImage", "uTexel", "uDirection", "uRadius"
-    ]);
-
-    compositeProgram = createProgram(compositeShaderSource, [
-      "uScene", "uBloom", "uBloomIntensity"
-    ]);
-  } catch (error) {
-    console.error("CRT shader initialization failed; the original editor canvas will remain visible.", error);
-    return;
-  }
-
-  const quadBuffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-    -1, -1,
-     1, -1,
-    -1,  1,
-     1,  1
-  ]), gl.STATIC_DRAW);
-
-  gl.disable(gl.BLEND);
-  gl.disable(gl.DEPTH_TEST);
-  gl.disable(gl.STENCIL_TEST);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 
   function resizeOutput() {
-    // Tie the backing resolution to the editor source, not CSS size or devicePixelRatio.
-    // Viewport resizing and pinch zoom then scale this same detailed image.
     const maximumTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    const pixelBudgetScale = Math.sqrt(
-      MAX_OUTPUT_PIXELS / (LOGICAL_WIDTH * LOGICAL_HEIGHT)
-    );
+    const pixelBudgetScale = Math.sqrt(MAX_OUTPUT_PIXELS / (LOGICAL_WIDTH * LOGICAL_HEIGHT));
     const scale = Math.min(
       OUTPUT_SCALE,
-      maximumTextureSize / LOGICAL_WIDTH,
+      maximumTextureSize / (LOGICAL_WIDTH * 3),
       maximumTextureSize / LOGICAL_HEIGHT,
       pixelBudgetScale
     );
-    const width = Math.max(1, Math.round(LOGICAL_WIDTH * scale));
-    const height = Math.max(1, Math.round(LOGICAL_HEIGHT * scale));
 
-    if (width === outputWidth && height === outputHeight) return;
+    outputWidth = Math.max(1, Math.round(LOGICAL_WIDTH * 3 * Math.min(1, scale)));
+    outputHeight = Math.max(1, Math.round(LOGICAL_HEIGHT * Math.min(OUTPUT_SCALE, scale)));
+    outputCanvas.width = outputWidth;
+    outputCanvas.height = outputHeight;
+    glowCanvas.width = outputWidth;
+    glowCanvas.height = outputHeight;
+    glowContext = glowCanvas.getContext("2d");
 
-    outputWidth = width;
-    outputHeight = height;
-    outputCanvas.width = width;
-    outputCanvas.height = height;
-
-    destroyRenderTarget(sceneTarget);
-    destroyRenderTarget(brightTarget);
-    destroyRenderTarget(blurTarget);
-
-    sceneTarget = createRenderTarget(width, height);
-    const bloomWidth = Math.max(1, Math.ceil(width / BLOOM_SCALE));
-    const bloomHeight = Math.max(1, Math.ceil(height / BLOOM_SCALE));
-    brightTarget = createRenderTarget(bloomWidth, bloomHeight);
-    blurTarget = createRenderTarget(bloomWidth, bloomHeight);
-
-    if (hasSourceFrame) scheduleRender();
+    gl.viewport(0, 0, outputWidth, outputHeight);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
   function uploadSourceFrame() {
@@ -484,79 +236,44 @@
     }
 
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    hasSourceFrame = true;
   }
 
-  function renderScenePass() {
-    bindProgram(sceneProgram);
-    bindTexture(sceneProgram, "uSource", sourceTexture, 0);
-    gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
-    gl.uniform2f(sceneProgram.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    gl.uniform1f(sceneProgram.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
-    gl.uniform1f(sceneProgram.uniforms.uDamperWireStrength, DAMPER_WIRE_STRENGTH);
-    gl.uniform1f(sceneProgram.uniforms.uCurvature, CURVATURE);
-    gl.uniform1f(sceneProgram.uniforms.uScanlineStrength, SCANLINE_STRENGTH);
-    gl.uniform1f(sceneProgram.uniforms.uPhosphorStrength, PHOSPHOR_STRENGTH);
-    gl.uniform1f(sceneProgram.uniforms.uPhosphorGap, PHOSPHOR_GAP);
-    gl.uniform1f(sceneProgram.uniforms.uBrightness, SCREEN_BRIGHTNESS);
-    gl.uniform1f(sceneProgram.uniforms.uContrast, SCREEN_CONTRAST);
-    gl.uniform1f(sceneProgram.uniforms.uSaturation, SCREEN_SATURATION);
-    gl.uniform1f(sceneProgram.uniforms.uVignetteStrength, VIGNETTE_STRENGTH);
-    drawPass(sceneTarget, sceneProgram, outputWidth, outputHeight);
-  }
-
-  function renderBrightPass() {
-    bindProgram(brightPassProgram);
-    bindTexture(brightPassProgram, "uScene", sceneTarget.texture, 0);
-    gl.uniform2f(brightPassProgram.uniforms.uSceneTexel, 1 / outputWidth, 1 / outputHeight);
-    gl.uniform1f(brightPassProgram.uniforms.uThreshold, BLOOM_THRESHOLD);
-    gl.uniform1f(brightPassProgram.uniforms.uKnee, BLOOM_KNEE);
-    drawPass(brightTarget, brightPassProgram, brightTarget.width, brightTarget.height);
-  }
-
-  function renderBlurPasses() {
-    bindProgram(blurProgram);
-    bindTexture(blurProgram, "uImage", brightTarget.texture, 0);
-    gl.uniform2f(blurProgram.uniforms.uTexel, 1 / brightTarget.width, 1 / brightTarget.height);
-    gl.uniform2f(blurProgram.uniforms.uDirection, 1, 0);
-    gl.uniform1f(blurProgram.uniforms.uRadius, 1.6);
-    drawPass(blurTarget, blurProgram, blurTarget.width, blurTarget.height);
-
-    bindTexture(blurProgram, "uImage", blurTarget.texture, 0);
-    gl.uniform2f(blurProgram.uniforms.uTexel, 1 / blurTarget.width, 1 / blurTarget.height);
-    gl.uniform2f(blurProgram.uniforms.uDirection, 0, 1);
-    gl.uniform1f(blurProgram.uniforms.uRadius, 1.6);
-    drawPass(brightTarget, blurProgram, brightTarget.width, brightTarget.height);
-  }
-
-  function compositePass() {
-    bindProgram(compositeProgram);
-    bindTexture(compositeProgram, "uScene", sceneTarget.texture, 0);
-    bindTexture(compositeProgram, "uBloom", brightTarget.texture, 1);
-    gl.uniform1f(compositeProgram.uniforms.uBloomIntensity, BLOOM_INTENSITY);
-    drawPass(null, compositeProgram, outputWidth, outputHeight);
-  }
-
-  function renderPipeline() {
+  function renderFrame() {
     scheduledFrame = 0;
-    if (!sceneTarget || !brightTarget || !blurTarget) return;
-
     uploadSourceFrame();
-    renderScenePass();
-    renderBrightPass();
-    renderBlurPasses();
-    compositePass();
 
-    // Submit the completed frame to the visible WebGL canvas. Its drawing buffer
-    // is retained, so no continuous animation loop or cross-context copy is needed.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, outputWidth, outputHeight);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    bindProgram();
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
+    gl.uniform1i(sceneProgram.uniforms.uSource, 0);
+    gl.uniform2f(sceneProgram.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
+    gl.uniform1f(sceneProgram.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
+    gl.uniform1f(sceneProgram.uniforms.uCurvature, 0.008);
+    gl.uniform1f(sceneProgram.uniforms.uScanlineStrength, 1.0);
+    gl.uniform1f(sceneProgram.uniforms.uPhosphorGap, 0.06);
+    gl.uniform1f(sceneProgram.uniforms.uBrightness, 1.06);
+    gl.uniform1f(sceneProgram.uniforms.uContrast, 1.06);
+    gl.uniform1f(sceneProgram.uniforms.uSaturation, 1.04);
+    gl.uniform1f(sceneProgram.uniforms.uPosterizeLevels, 8.0);
+    gl.uniform1f(sceneProgram.uniforms.uDamperWireStrength, 0.025);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.flush();
 
+    if (glowContext) {
+      glowContext.clearRect(0, 0, outputWidth, outputHeight);
+      glowContext.drawImage(outputCanvas, 0, 0);
+    }
+
     if (!pipelineEnabled) {
-      if (getComputedStyle(stage).position === "static") {
-        stage.style.position = "relative";
-      }
+      if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
       stage.classList.add("crt-enabled");
       sourceCanvas.style.opacity = "0";
+      glowCanvas.style.opacity = "1";
       outputCanvas.style.opacity = "1";
       pipelineEnabled = true;
     }
@@ -566,7 +283,7 @@
     if (scheduledFrame) return;
     scheduledFrame = requestAnimationFrame(() => {
       try {
-        renderPipeline();
+        renderFrame();
       } catch (error) {
         disablePipeline(error);
       }
@@ -575,34 +292,57 @@
 
   function handleContextLost(event) {
     event.preventDefault();
-    disablePipeline(new Error("WebGL context was lost; CRT effects have been disabled."));
+    disablePipeline(new Error("WebGL context was lost; the original editor canvas has been restored."));
   }
 
   function disablePipeline(error) {
-    console.error("CRT pipeline failed; restoring the original editor canvas.", error);
+    console.error("CRT phosphor layer failed; restoring the original editor canvas.", error);
     if (scheduledFrame) cancelAnimationFrame(scheduledFrame);
     scheduledFrame = 0;
     outputCanvas.removeEventListener("webglcontextlost", handleContextLost);
     sourceCanvas.removeEventListener("musicmaker:frame", scheduleRender);
     outputCanvas.remove();
-    destroyRenderTarget(sceneTarget);
-    destroyRenderTarget(brightTarget);
-    destroyRenderTarget(blurTarget);
-    gl.deleteTexture(sourceTexture);
+    glowCanvas.remove();
+    if (sceneProgram) gl.deleteProgram(sceneProgram.handle);
+    if (quadBuffer) gl.deleteBuffer(quadBuffer);
+    if (sourceTexture) gl.deleteTexture(sourceTexture);
     sourceCanvas.style.opacity = originalSourceOpacity;
     stage.style.position = originalStagePosition;
     stage.classList.remove("crt-enabled");
     pipelineEnabled = false;
   }
 
-  // Attach the display surface before the first completed frame, but keep it hidden.
-  stage.appendChild(outputCanvas);
-
-  sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
-  outputCanvas.addEventListener("webglcontextlost", handleContextLost, false);
-
   try {
+    sceneProgram = createProgram(sceneShaderSource, [
+      "uSource", "uLogicalSize", "uOutputSize", "uPhosphorTriads",
+      "uCurvature", "uScanlineStrength", "uPhosphorGap", "uBrightness",
+      "uContrast", "uSaturation", "uPosterizeLevels", "uDamperWireStrength"
+    ]);
+
+    quadBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -1, -1, 1, -1, -1, 1, 1, 1
+    ]), gl.STATIC_DRAW);
+
+    sourceTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
     resizeOutput();
+    stage.appendChild(glowCanvas);
+    stage.appendChild(outputCanvas);
+    sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
+    outputCanvas.addEventListener("webglcontextlost", handleContextLost, false);
+    scheduleRender();
   } catch (error) {
     disablePipeline(error);
   }
