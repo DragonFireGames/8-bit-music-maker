@@ -74,6 +74,7 @@
   const sceneShaderSource = [
     "precision " + precision + " float;",
     "uniform sampler2D uSource;",
+    "uniform vec2 uSourceTexel;",
     "uniform vec2 uOutputSize;",
     "uniform vec2 uLogicalSize;",
     "uniform float uPhosphorTriads;",
@@ -105,7 +106,18 @@
     "  vec2 curvedPosition = vec2(curvedX, centered.y);",
     "  vec2 sourceUv = curvedPosition * 0.5 + 0.5;",
     "  vec2 safeSourceUv = clamp(sourceUv, 0.0, 1.0);",
-    "  vec3 color = srgbToLinear(texture2D(uSource, safeSourceUv).rgb);",
+    "  vec2 spotOffset = uSourceTexel * 0.5;",
+    "  // A compact 2D Gaussian point-spread approximation of the electron spot.",
+    "  // The 3×3 separable weights sum to one and are evaluated in linear light.",
+    "  vec3 color = srgbToLinear(texture2D(uSource, safeSourceUv).rgb) * 0.25;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv + vec2( spotOffset.x, 0.0), 0.0, 1.0)).rgb) * 0.125;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv + vec2(-spotOffset.x, 0.0), 0.0, 1.0)).rgb) * 0.125;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv + vec2(0.0,  spotOffset.y), 0.0, 1.0)).rgb) * 0.125;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv + vec2(0.0, -spotOffset.y), 0.0, 1.0)).rgb) * 0.125;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv + spotOffset, 0.0, 1.0)).rgb) * 0.0625;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv - spotOffset, 0.0, 1.0)).rgb) * 0.0625;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv + vec2(spotOffset.x, -spotOffset.y), 0.0, 1.0)).rgb) * 0.0625;",
+    "  color += srgbToLinear(texture2D(uSource, clamp(safeSourceUv + vec2(-spotOffset.x, spotOffset.y), 0.0, 1.0)).rgb) * 0.0625;",
     "",
     "  // The raster is scanned in horizontal lines across the physical screen.",
     "  // Its count follows the 480×360 logical image, not the 960×720 backing store.",
@@ -270,8 +282,8 @@
   gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
   function createShader(type, source) {
     const shader = gl.createShader(type);
@@ -366,7 +378,7 @@
   }
 
   const sceneProgram = createProgram(sceneShaderSource, [
-    "uSource", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uCurvature",
+    "uSource", "uSourceTexel", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uCurvature",
     "uScanlineStrength", "uPhosphorStrength", "uPhosphorGap",
     "uBrightness", "uContrast", "uSaturation", "uVignetteStrength"
   ]);
@@ -452,6 +464,7 @@
 
   function renderScenePass() {
     bindTexture(sceneProgram, "uSource", sourceTexture, 0);
+    gl.uniform2f(sceneProgram.uniforms.uSourceTexel, 1 / sourceWidth, 1 / sourceHeight);
     gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
     gl.uniform2f(sceneProgram.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     gl.uniform1f(sceneProgram.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
