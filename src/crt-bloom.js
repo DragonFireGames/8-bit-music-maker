@@ -487,6 +487,7 @@
   }
 
   function renderScenePass() {
+    bindProgram(sceneProgram);
     bindTexture(sceneProgram, "uSource", sourceTexture, 0);
     gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
     gl.uniform2f(sceneProgram.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -504,6 +505,7 @@
   }
 
   function renderBrightPass() {
+    bindProgram(brightPassProgram);
     bindTexture(brightPassProgram, "uScene", sceneTarget.texture, 0);
     gl.uniform2f(brightPassProgram.uniforms.uSceneTexel, 1 / outputWidth, 1 / outputHeight);
     gl.uniform1f(brightPassProgram.uniforms.uThreshold, BLOOM_THRESHOLD);
@@ -512,6 +514,7 @@
   }
 
   function renderBlurPasses() {
+    bindProgram(blurProgram);
     bindTexture(blurProgram, "uImage", brightTarget.texture, 0);
     gl.uniform2f(blurProgram.uniforms.uTexel, 1 / brightTarget.width, 1 / brightTarget.height);
     gl.uniform2f(blurProgram.uniforms.uDirection, 1, 0);
@@ -526,6 +529,7 @@
   }
 
   function compositePass() {
+    bindProgram(compositeProgram);
     bindTexture(compositeProgram, "uScene", sceneTarget.texture, 0);
     bindTexture(compositeProgram, "uBloom", brightTarget.texture, 1);
     gl.uniform1f(compositeProgram.uniforms.uBloomIntensity, BLOOM_INTENSITY);
