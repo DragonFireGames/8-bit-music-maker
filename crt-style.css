@@ -27,7 +27,7 @@
   filter: none;
 }
 
-#crt-output {
+#crt-display {
   position: absolute;
   inset: 0;
   display: block;
