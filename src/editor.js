@@ -113,6 +113,9 @@ export class MusicMaker {
     this.undoStack = [];
     this.redoStack = [];
     this.historyTransaction = null;
+    this.animationFrame = 0;
+    this.running = false;
+    this.messageExpiryTimer = 0;
     this.restoreLocalSong();
     this.mouseX = -10000;
     this.mouseY = -10000;
@@ -121,9 +124,6 @@ export class MusicMaker {
     this.selectionClipboard = null;
     this.clipboardPreviewSuppressed = false;
     this.playbackToken = 0;
-    this.animationFrame = 0;
-    this.running = false;
-    this.messageExpiryTimer = 0;
     this.resetKeyTimer = 0;
     this.exportingSong = false;
     this.songFileInput = null;
