@@ -4,11 +4,11 @@
   --crt-logical-height: 360;
 
   /*
-   * Reference aperture-grille pitch: Sony BVM-20G1,
-   * 387 mm active picture width / 0.3 mm grille pitch ≈ 1290 RGB triads.
-   * Change this to emulate a coarser or finer tube.
+   * Representative 20-inch consumer Trinitron:
+   * about 404 mm active width / 0.8 mm stripe pitch ≈ 505 RGB triads.
+   * Increase this for a finer professional monitor; reduce it for a coarser TV.
    */
-  --crt-phosphor-triads: 1290;
+  --crt-phosphor-triads: 505;
 
   /* A subtle approximation of the two stabilizing wires on larger grille tubes. */
   --crt-damper-wire-strength: 0.03;
