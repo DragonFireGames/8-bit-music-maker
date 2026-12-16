@@ -123,6 +123,7 @@ export class MusicMaker {
     this.playbackToken = 0;
     this.animationFrame = 0;
     this.running = false;
+    this.messageExpiryTimer = 0;
     this.resetKeyTimer = 0;
     this.exportingSong = false;
     this.songFileInput = null;
@@ -280,22 +281,51 @@ export class MusicMaker {
     if (this.running) return;
     this.running = true;
     this.render();
-    this.animationFrame = requestAnimationFrame(() => this.animate());
   }
 
   stop() {
     this.running = false;
     if (this.animationFrame) cancelAnimationFrame(this.animationFrame);
     this.animationFrame = 0;
+    if (this.messageExpiryTimer) window.clearTimeout(this.messageExpiryTimer);
+    this.messageExpiryTimer = 0;
     this.stopPlayback();
     this.audio.stopAll();
     if (this.songFileInput?.parentNode) this.songFileInput.remove();
   }
 
-  animate() {
-    if (!this.running) return;
-    this.render();
-    this.animationFrame = requestAnimationFrame(() => this.animate());
+  scheduleRender() {
+    if (!this.running || this.animationFrame) return;
+    this.animationFrame = requestAnimationFrame(() => {
+      this.animationFrame = 0;
+      if (this.running) this.render();
+    });
+  }
+
+  scheduleMessageExpiry() {
+    if (this.messageExpiryTimer) window.clearTimeout(this.messageExpiryTimer);
+    this.messageExpiryTimer = 0;
+
+    let nextExpiry = Infinity;
+    for (const sprite of this.sprites.values()) {
+      if (sprite.sayText && sprite.sayUntil > 0) {
+        nextExpiry = Math.min(nextExpiry,sprite.sayUntil);
+      }
+    }
+    if (!Number.isFinite(nextExpiry)) return;
+
+    this.messageExpiryTimer = window.setTimeout(() => {
+      this.messageExpiryTimer = 0;
+      const now = performance.now();
+      for (const sprite of this.sprites.values()) {
+        if (sprite.sayText && sprite.sayUntil > 0 && sprite.sayUntil <= now) {
+          sprite.sayText = "";
+          sprite.sayUntil = 0;
+        }
+      }
+      if (this.running) this.render();
+      this.scheduleMessageExpiry();
+    },Math.max(0,nextExpiry-performance.now()));
   }
 
   getStagePoint(event) {
@@ -1478,6 +1508,8 @@ export class MusicMaker {
     if (!sprite) return;
     sprite.sayText = String(message??"");
     sprite.sayUntil = durationMs > 0 ? performance.now()+durationMs : 0;
+    this.scheduleMessageExpiry();
+    this.scheduleRender();
   }
 
   updateVisuals() {
@@ -1758,6 +1790,7 @@ export class MusicMaker {
       for (const sprite of ordered) this.drawSpeechBubble(sprite);
     }
     context.restore();
+    this.canvas.dispatchEvent(new Event("musicmaker:frame"));
   }
 
   updateHover(point) {
