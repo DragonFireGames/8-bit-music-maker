@@ -71,7 +71,6 @@
     uniform vec2 uOutputSize;
     uniform float uPhosphorTriads;
     uniform float uCurvature;
-    uniform float uScanlineStrength;
     uniform float uPhosphorGap;
     uniform float uBrightness;
     uniform float uContrast;
@@ -262,7 +261,6 @@
     gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
     gl.uniform1f(sceneProgram.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
     gl.uniform1f(sceneProgram.uniforms.uCurvature, 0.008);
-    gl.uniform1f(sceneProgram.uniforms.uScanlineStrength, 1.0);
     gl.uniform1f(sceneProgram.uniforms.uPhosphorGap, 0.06);
     gl.uniform1f(sceneProgram.uniforms.uBrightness, 1.12);
     gl.uniform1f(sceneProgram.uniforms.uContrast, 1.12);
@@ -328,7 +326,7 @@
   try {
     sceneProgram = createProgram(sceneShaderSource, [
       "uSource", "uLogicalSize", "uOutputSize", "uPhosphorTriads",
-      "uCurvature", "uScanlineStrength", "uPhosphorGap", "uBrightness",
+      "uCurvature", "uPhosphorGap", "uBrightness",
       "uContrast", "uSaturation", "uPosterizeLevels", "uDamperWireStrength",
       "uEmissionGain"
     ]);
