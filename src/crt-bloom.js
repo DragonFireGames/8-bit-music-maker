@@ -14,6 +14,7 @@
     sourceCanvas.height / 2;
   const PHOSPHOR_TRIADS = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-phosphor-triads")) ||
     1290;
+  const DAMPER_WIRE_STRENGTH = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-damper-wire-strength")) || 0.03;
   const originalSourceOpacity = sourceCanvas.style.opacity;
   const BLOOM_SCALE = 4;
   const MAX_OUTPUT_PIXELS = 8_000_000;
@@ -78,6 +79,7 @@
     "uniform vec2 uOutputSize;",
     "uniform vec2 uLogicalSize;",
     "uniform float uPhosphorTriads;",
+    "uniform float uDamperWireStrength;",
     "uniform float uCurvature;",
     "uniform float uScanlineStrength;",
     "uniform float uPhosphorStrength;",
@@ -122,6 +124,12 @@
     "  float beamStrength = uScanlineStrength * scanlineResolution;",
     "  float beam = mix(1.0, 0.36 + 0.64 * beamProfile, beamStrength);",
     "  color *= beam;",
+    "",
+    "  // Larger aperture-grille tubes use two fine horizontal damper wires.",
+    "  // Keep them very subtle: they are only noticeable on bright, uniform areas.",
+    "  float damperDistance = min(abs(vUv.y - 1.0 / 3.0), abs(vUv.y - 2.0 / 3.0));",
+    "  float damperWire = 1.0 - uDamperWireStrength * (1.0 - smoothstep(0.0005, 0.00125, damperDistance));",
+    "  color *= damperWire;",
     "",
     "  // Vertical RGB phosphor stripes are fixed to the tube face, not the source pixels.",
     "  // Their pitch is independent of input resolution and is measured in output pixels.",
@@ -379,7 +387,7 @@
 
   try {
     sceneProgram = createProgram(sceneShaderSource, [
-      "uSource", "uSourceTexel", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uCurvature",
+      "uSource", "uSourceTexel", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uDamperWireStrength", "uCurvature",
       "uScanlineStrength", "uPhosphorStrength", "uPhosphorGap",
       "uBrightness", "uContrast", "uSaturation", "uVignetteStrength"
     ]);
@@ -473,6 +481,7 @@
     gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
     gl.uniform2f(sceneProgram.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     gl.uniform1f(sceneProgram.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
+    gl.uniform1f(sceneProgram.uniforms.uDamperWireStrength, DAMPER_WIRE_STRENGTH);
     gl.uniform1f(sceneProgram.uniforms.uCurvature, CURVATURE);
     gl.uniform1f(sceneProgram.uniforms.uScanlineStrength, SCANLINE_STRENGTH);
     gl.uniform1f(sceneProgram.uniforms.uPhosphorStrength, PHOSPHOR_STRENGTH);
