@@ -562,6 +562,11 @@
     });
   }
 
+  function handleContextLost(event) {
+    event.preventDefault();
+    disablePipeline(new Error("WebGL context was lost; CRT effects have been disabled."));
+  }
+
   function disablePipeline(error) {
     console.error("CRT pipeline failed; restoring the original editor canvas.", error);
     if (scheduledFrame) cancelAnimationFrame(scheduledFrame);
@@ -571,6 +576,7 @@
     if (resizeObserver) resizeObserver.disconnect();
     window.removeEventListener("resize", handleResize);
     window.visualViewport?.removeEventListener("resize", handleResize);
+    outputCanvas.removeEventListener("webglcontextlost", handleContextLost);
     sourceCanvas.removeEventListener("musicmaker:frame", scheduleRender);
     destroyRenderTarget(sceneTarget);
     destroyRenderTarget(brightTarget);
@@ -596,6 +602,7 @@
   }
 
   sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
+  outputCanvas.addEventListener("webglcontextlost", handleContextLost, false);
 
   resizeObserver = new ResizeObserver(handleResize);
   resizeObserver.observe(stage);
