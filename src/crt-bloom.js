@@ -13,45 +13,18 @@
   const PHOSPHOR_TRIADS = Number.parseFloat(style.getPropertyValue("--crt-phosphor-triads")) || LOGICAL_WIDTH;
   const OUTPUT_SCALE = 3;
   const MAX_OUTPUT_PIXELS = 12_000_000;
+  const CHANNELS = [
+    { id: "crt-phosphor-red", index: 0 },
+    { id: "crt-phosphor-green", index: 1 },
+    { id: "crt-phosphor-blue", index: 2 }
+  ];
   const originalSourceOpacity = sourceCanvas.style.opacity;
   const originalStagePosition = stage.style.position;
-
-  const outputCanvas = document.createElement("canvas");
-  outputCanvas.id = "crt-display";
-  outputCanvas.setAttribute("aria-hidden", "true");
-  Object.assign(outputCanvas.style, {
-    position: "absolute", inset: "0", display: "block",
-    width: "100%", height: "100%", pointerEvents: "none",
-    zIndex: "2", opacity: "0"
-  });
-
-  const glowCanvas = document.createElement("canvas");
-  glowCanvas.id = "crt-glow";
-  glowCanvas.setAttribute("aria-hidden", "true");
-  Object.assign(glowCanvas.style, {
-    position: "absolute", inset: "0", display: "block",
-    width: "100%", height: "100%", pointerEvents: "none",
-    zIndex: "1", opacity: "0"
-  });
-
-  const gl = outputCanvas.getContext("webgl", {
-    alpha: true,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    premultipliedAlpha: false,
-    preserveDrawingBuffer: true,
-    powerPreference: "high-performance"
-  });
-
-  if (!gl) {
-    console.warn("CRT phosphor layer: WebGL is unavailable; the original editor canvas will remain visible.");
-    return;
-  }
-
-  const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision
-    ? "highp"
-    : "mediump";
+  const layers = [];
+  let pipelineEnabled = false;
+  let scheduledFrame = 0;
+  let sourceWidth = 0;
+  let sourceHeight = 0;
 
   const vertexShaderSource = `
     attribute vec2 aPosition;
@@ -63,13 +36,13 @@
     }
   `;
 
-  const sceneShaderSource = `
-    precision ${precision} float;
+  const fragmentShaderSource = `
+    precision highp float;
 
     uniform sampler2D uSource;
     uniform vec2 uLogicalSize;
-    uniform vec2 uOutputSize;
     uniform float uPhosphorTriads;
+    uniform float uChannel;
     uniform float uCurvature;
     uniform float uScanlineStrength;
     uniform float uPhosphorGap;
@@ -96,8 +69,7 @@
         return;
       }
 
-      vec2 logicalPixel = floor(sourceUv * uLogicalSize);
-      logicalPixel = min(logicalPixel, uLogicalSize - 1.0);
+      vec2 logicalPixel = min(floor(sourceUv * uLogicalSize), uLogicalSize - 1.0);
       vec2 sampleUv = (logicalPixel + 0.5) / uLogicalSize;
       vec3 color = texture2D(uSource, sampleUv).rgb;
 
@@ -110,11 +82,7 @@
       float stripeIndex = floor(stripePosition);
       float stripePhase = fract(stripePosition);
       float channelIndex = mod(stripeIndex, 3.0);
-      vec3 phosphorColor = vec3(
-        1.0 - step(0.5, abs(channelIndex - 0.0)),
-        1.0 - step(0.5, abs(channelIndex - 1.0)),
-        1.0 - step(0.5, abs(channelIndex - 2.0))
-      );
+      float selectedStripe = 1.0 - step(0.5, abs(channelIndex - uChannel));
 
       float edgeDistance = min(stripePhase, 1.0 - stripePhase);
       float stripeCoverage = smoothstep(uPhosphorGap * 0.5, uPhosphorGap * 0.5 + 0.08, edgeDistance);
@@ -122,7 +90,6 @@
       float linePhase = fract(vUv.y * uLogicalSize.y);
       float lineDistance = abs(linePhase - 0.5) * 2.0;
       float beamProfile = exp(-lineDistance * lineDistance * 8.0);
-      // Keep scanlines visible without throwing away two thirds of the emitted light.
       float scanlineCoverage = mix(1.0, mix(0.76, 1.0, beamProfile), uScanlineStrength);
 
       float damperDistance = min(abs(vUv.y - 1.0 / 3.0), abs(vUv.y - 2.0 / 3.0));
@@ -130,34 +97,25 @@
         (1.0 - smoothstep(0.0005, 0.00125, damperDistance));
 
       float vignette = 1.0 - 0.2 * smoothstep(0.35, 1.25, length(centered));
-      // Feather the phosphor image into transparency over a visible edge band.
-      // A one- or two-pixel fade still reads as a hard rectangular frame at this scale.
       float frameEdgeDistance = 1.0 - max(abs(centered.x), abs(centered.y));
       float edgeFade = smoothstep(0.0, 0.035, frameEdgeDistance);
 
-      float channelIntensity = dot(color, phosphorColor);
-      // A gentle emission curve restores midtone brightness while retaining dark detail.
-      float emittedIntensity = pow(max(channelIntensity, 0.0), 0.62) * uEmissionGain;
-      float alpha = emittedIntensity * stripeCoverage * scanlineCoverage *
+      float channelValue = uChannel < 0.5 ? color.r : (uChannel < 1.5 ? color.g : color.b);
+      float emittedIntensity = pow(max(channelValue, 0.0), 0.62) * uEmissionGain;
+      float alpha = emittedIntensity * selectedStripe * stripeCoverage * scanlineCoverage *
         damperWire * vignette * edgeFade;
 
-      // Straight-alpha RGB phosphor: hue is the channel; alpha is its intensity.
-      gl_FragColor = vec4(phosphorColor, clamp(alpha, 0.0, 1.0));
+      vec3 phosphorColor = uChannel < 0.5
+        ? vec3(1.0, 0.0, 0.0)
+        : (uChannel < 1.5 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0));
+
+      // Premultiplied single-channel emission. The browser adds the three
+      // independently rasterized layers with mix-blend-mode: plus-lighter.
+      gl_FragColor = vec4(phosphorColor * alpha, alpha);
     }
   `;
 
-  let sceneProgram = null;
-  let quadBuffer = null;
-  let sourceTexture = null;
-  let outputWidth = 0;
-  let outputHeight = 0;
-  let sourceWidth = 0;
-  let sourceHeight = 0;
-  let pipelineEnabled = false;
-  let scheduledFrame = 0;
-  let glowContext = null;
-
-  function createShader(type, shaderSource) {
+  function createShader(gl, type, shaderSource) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, shaderSource);
     gl.compileShader(shader);
@@ -171,11 +129,10 @@
     return shader;
   }
 
-  function createProgram(fragmentSource, uniformNames) {
-    const vertexShader = createShader(gl.VERTEX_SHADER, vertexShaderSource);
-    const fragmentShader = createShader(gl.FRAGMENT_SHADER, fragmentSource);
+  function createProgram(gl) {
+    const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+    const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
     const program = gl.createProgram();
-
     gl.attachShader(program, vertexShader);
     gl.attachShader(program, fragmentShader);
     gl.linkProgram(program);
@@ -188,6 +145,11 @@
       throw new Error("CRT shader program linking failed: " + error);
     }
 
+    const uniformNames = [
+      "uSource", "uLogicalSize", "uPhosphorTriads", "uChannel", "uCurvature",
+      "uScanlineStrength", "uPhosphorGap", "uBrightness", "uContrast",
+      "uSaturation", "uPosterizeLevels", "uDamperWireStrength", "uEmissionGain"
+    ];
     const uniforms = {};
     for (const name of uniformNames) uniforms[name] = gl.getUniformLocation(program, name);
 
@@ -198,95 +160,159 @@
     };
   }
 
-  function bindProgram() {
-    gl.useProgram(sceneProgram.handle);
-    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
-    gl.enableVertexAttribArray(sceneProgram.positionLocation);
-    gl.vertexAttribPointer(sceneProgram.positionLocation, 2, gl.FLOAT, false, 0, 0);
-  }
+  function createLayer(channel) {
+    const canvas = document.createElement("canvas");
+    canvas.id = channel.id;
+    canvas.setAttribute("aria-hidden", "true");
+    Object.assign(canvas.style, {
+      position: "absolute",
+      inset: "0",
+      display: "block",
+      width: "100%",
+      height: "100%",
+      pointerEvents: "none",
+      zIndex: String(2 + channel.index),
+      opacity: "0",
+      mixBlendMode: "plus-lighter"
+    });
 
-  function resizeOutput() {
+    const gl = canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance"
+    });
+
+    if (!gl) throw new Error("WebGL is unavailable for the " + channel.id + " layer.");
+
+    const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision
+      ? "highp"
+      : "mediump";
+    const shader = precision === "highp" ? fragmentShaderSource : fragmentShaderSource.replace("precision highp float;", "precision mediump float;");
+    const originalFragmentShaderSource = fragmentShaderSource;
+    const fragment = createShader(gl, gl.FRAGMENT_SHADER, shader);
+    const vertex = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+    const programHandle = gl.createProgram();
+    gl.attachShader(programHandle, vertex);
+    gl.attachShader(programHandle, fragment);
+    gl.linkProgram(programHandle);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+
+    if (!gl.getProgramParameter(programHandle, gl.LINK_STATUS)) {
+      const error = gl.getProgramInfoLog(programHandle) || "Unknown shader linking error.";
+      gl.deleteProgram(programHandle);
+      throw new Error("CRT shader program linking failed: " + error);
+    }
+
+    const uniformNames = [
+      "uSource", "uLogicalSize", "uPhosphorTriads", "uChannel", "uCurvature",
+      "uScanlineStrength", "uPhosphorGap", "uBrightness", "uContrast",
+      "uSaturation", "uPosterizeLevels", "uDamperWireStrength", "uEmissionGain"
+    ];
+    const uniforms = {};
+    for (const name of uniformNames) uniforms[name] = gl.getUniformLocation(programHandle, name);
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.STENCIL_TEST);
+
     const maximumTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    const pixelBudgetScale = Math.sqrt(MAX_OUTPUT_PIXELS / (LOGICAL_WIDTH * LOGICAL_HEIGHT));
+    const pixelBudgetScale = Math.sqrt(MAX_OUTPUT_PIXELS / (LOGICAL_WIDTH * LOGICAL_HEIGHT * 3));
     const scale = Math.min(
       OUTPUT_SCALE,
       maximumTextureSize / (LOGICAL_WIDTH * 3),
       maximumTextureSize / LOGICAL_HEIGHT,
       pixelBudgetScale
     );
-
-    outputWidth = Math.max(1, Math.round(LOGICAL_WIDTH * 3 * Math.min(1, scale)));
-    outputHeight = Math.max(1, Math.round(LOGICAL_HEIGHT * Math.min(OUTPUT_SCALE, scale)));
-    outputCanvas.width = outputWidth;
-    outputCanvas.height = outputHeight;
-    glowCanvas.width = outputWidth;
-    glowCanvas.height = outputHeight;
-    glowContext = glowCanvas.getContext("2d");
-    if (glowContext) glowContext.imageSmoothingEnabled = false;
-
+    const outputWidth = Math.max(1, Math.round(LOGICAL_WIDTH * 3 * Math.min(1, scale)));
+    const outputHeight = Math.max(1, Math.round(LOGICAL_HEIGHT * Math.min(OUTPUT_SCALE, scale)));
+    canvas.width = outputWidth;
+    canvas.height = outputHeight;
     gl.viewport(0, 0, outputWidth, outputHeight);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+
+    const layer = {
+      ...channel, canvas, gl, programHandle, uniforms, positionLocation: gl.getAttribLocation(programHandle, "aPosition"),
+      buffer, texture, outputWidth, outputHeight, sourceWidth: 0, sourceHeight: 0
+    };
+    canvas.addEventListener("webglcontextlost", event => {
+      event.preventDefault();
+      disablePipeline(new Error("WebGL context was lost in " + channel.id + "."));
+    }, false);
+    return layer;
   }
 
-  function uploadSourceFrame() {
+  function uploadSourceFrame(layer) {
+    const { gl, texture } = layer;
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
-    if (sourceCanvas.width !== sourceWidth || sourceCanvas.height !== sourceHeight) {
-      sourceWidth = sourceCanvas.width;
-      sourceHeight = sourceCanvas.height;
+    if (sourceCanvas.width !== layer.sourceWidth || sourceCanvas.height !== layer.sourceHeight) {
+      layer.sourceWidth = sourceCanvas.width;
+      layer.sourceHeight = sourceCanvas.height;
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceCanvas);
     } else {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, sourceCanvas);
     }
-
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+
+  function renderLayer(layer) {
+    const { gl } = layer;
+    uploadSourceFrame(layer);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, layer.outputWidth, layer.outputHeight);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(layer.programHandle);
+    gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
+    gl.enableVertexAttribArray(layer.positionLocation);
+    gl.vertexAttribPointer(layer.positionLocation, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, layer.texture);
+
+    gl.uniform1i(layer.uniforms.uSource, 0);
+    gl.uniform2f(layer.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    gl.uniform1f(layer.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
+    gl.uniform1f(layer.uniforms.uChannel, layer.index);
+    gl.uniform1f(layer.uniforms.uCurvature, 0.008);
+    gl.uniform1f(layer.uniforms.uScanlineStrength, 1.0);
+    gl.uniform1f(layer.uniforms.uPhosphorGap, 0.06);
+    gl.uniform1f(layer.uniforms.uBrightness, 1.12);
+    gl.uniform1f(layer.uniforms.uContrast, 1.12);
+    gl.uniform1f(layer.uniforms.uSaturation, 1.22);
+    gl.uniform1f(layer.uniforms.uPosterizeLevels, 16.0);
+    gl.uniform1f(layer.uniforms.uDamperWireStrength, 0.025);
+    gl.uniform1f(layer.uniforms.uEmissionGain, 1.38);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.flush();
   }
 
   function renderFrame() {
     scheduledFrame = 0;
-    uploadSourceFrame();
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, outputWidth, outputHeight);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    bindProgram();
-
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
-    gl.uniform1i(sceneProgram.uniforms.uSource, 0);
-    gl.uniform2f(sceneProgram.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
-    gl.uniform1f(sceneProgram.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
-    gl.uniform1f(sceneProgram.uniforms.uCurvature, 0.008);
-    gl.uniform1f(sceneProgram.uniforms.uScanlineStrength, 1.0);
-    gl.uniform1f(sceneProgram.uniforms.uPhosphorGap, 0.06);
-    gl.uniform1f(sceneProgram.uniforms.uBrightness, 1.12);
-    gl.uniform1f(sceneProgram.uniforms.uContrast, 1.12);
-    gl.uniform1f(sceneProgram.uniforms.uSaturation, 1.22);
-    gl.uniform1f(sceneProgram.uniforms.uPosterizeLevels, 16.0);
-    gl.uniform1f(sceneProgram.uniforms.uDamperWireStrength, 0.025);
-    gl.uniform1f(sceneProgram.uniforms.uEmissionGain, 1.38);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.flush();
-
-    if (glowContext) {
-      // Copy the actual RGB phosphor emissions, not a luminance/white mask.
-      // The 2D canvas premultiplies the transparent source correctly before CSS blur.
-      glowContext.clearRect(0, 0, outputWidth, outputHeight);
-      glowContext.globalCompositeOperation = "copy";
-      glowContext.drawImage(outputCanvas, 0, 0);
-      glowContext.globalCompositeOperation = "source-over";
-    }
+    for (const layer of layers) renderLayer(layer);
 
     if (!pipelineEnabled) {
       if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
       stage.classList.add("crt-enabled");
       sourceCanvas.style.opacity = "0";
-      glowCanvas.style.opacity = "";
-      outputCanvas.style.opacity = "1";
+      for (const layer of layers) layer.canvas.style.opacity = "1";
       pipelineEnabled = true;
     }
   }
@@ -302,22 +328,19 @@
     });
   }
 
-  function handleContextLost(event) {
-    event.preventDefault();
-    disablePipeline(new Error("WebGL context was lost; the original editor canvas has been restored."));
-  }
-
   function disablePipeline(error) {
     console.error("CRT phosphor layer failed; restoring the original editor canvas.", error);
     if (scheduledFrame) cancelAnimationFrame(scheduledFrame);
     scheduledFrame = 0;
-    outputCanvas.removeEventListener("webglcontextlost", handleContextLost);
     sourceCanvas.removeEventListener("musicmaker:frame", scheduleRender);
-    outputCanvas.remove();
-    glowCanvas.remove();
-    if (sceneProgram) gl.deleteProgram(sceneProgram.handle);
-    if (quadBuffer) gl.deleteBuffer(quadBuffer);
-    if (sourceTexture) gl.deleteTexture(sourceTexture);
+    for (const layer of layers) {
+      layer.canvas.remove();
+      if (!layer.gl.isContextLost()) {
+        layer.gl.deleteProgram(layer.programHandle);
+        layer.gl.deleteBuffer(layer.buffer);
+        layer.gl.deleteTexture(layer.texture);
+      }
+    }
     sourceCanvas.style.opacity = originalSourceOpacity;
     stage.style.position = originalStagePosition;
     stage.classList.remove("crt-enabled");
@@ -325,36 +348,12 @@
   }
 
   try {
-    sceneProgram = createProgram(sceneShaderSource, [
-      "uSource", "uLogicalSize", "uOutputSize", "uPhosphorTriads",
-      "uCurvature", "uScanlineStrength", "uPhosphorGap", "uBrightness",
-      "uContrast", "uSaturation", "uPosterizeLevels", "uDamperWireStrength",
-      "uEmissionGain"
-    ]);
-
-    quadBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-      -1, -1, 1, -1, -1, 1, 1, 1
-    ]), gl.STATIC_DRAW);
-
-    sourceTexture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-
-    gl.disable(gl.BLEND);
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.STENCIL_TEST);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-
-    resizeOutput();
-    stage.appendChild(glowCanvas);
-    stage.appendChild(outputCanvas);
+    for (const channel of CHANNELS) {
+      const layer = createLayer(channel);
+      layers.push(layer);
+      stage.appendChild(layer.canvas);
+    }
     sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
-    outputCanvas.addEventListener("webglcontextlost", handleContextLost, false);
     scheduleRender();
   } catch (error) {
     disablePipeline(error);
