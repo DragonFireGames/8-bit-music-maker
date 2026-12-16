@@ -22,13 +22,13 @@
   const originalStagePosition = stage.style.position;
   const BLOOM_SCALE = 4;
   // Keep CRT detail independent of the CSS display size so browser zoom can reveal it.
-  const OUTPUT_SCALE = 4;
+  const OUTPUT_SCALE = 3;
   const MAX_OUTPUT_PIXELS = 12_000_000;
   const BLOOM_THRESHOLD = 0.68;
   const BLOOM_KNEE = 0.2;
   const BLOOM_INTENSITY = 0.38;
   const CURVATURE = 0.008;
-  const SCANLINE_STRENGTH = 0.78;
+  const SCANLINE_STRENGTH = 1.0;
   const PHOSPHOR_STRENGTH = 1.0;
   const PHOSPHOR_GAP = 0.06;
   const SCREEN_BRIGHTNESS = 1.06;
@@ -129,10 +129,10 @@
     "  // Its count follows the 480×360 logical image, not the 960×720 backing store.",
     "  float linePosition = fract(vUv.y * uLogicalSize.y);",
     "  float lineDistance = abs(linePosition - 0.5) * 2.0;",
-    "  float beamProfile = exp(-lineDistance * lineDistance * 5.0);",
-    "  float scanlineResolution = smoothstep(0.65, 1.15, uOutputSize.y / uLogicalSize.y);",
+    "  float beamProfile = exp(-lineDistance * lineDistance * 8.0);",
+    "  float scanlineResolution = smoothstep(1.5, 2.5, uOutputSize.y / uLogicalSize.y);",
     "  float beamStrength = uScanlineStrength * scanlineResolution;",
-    "  float beam = mix(1.0, 0.36 + 0.64 * beamProfile, beamStrength);",
+    "  float beam = mix(1.0, 0.22 + 0.78 * beamProfile, beamStrength);",
     "  color *= beam;",
     "",
     "  // Apply tube drive and colour calibration before spatially separating phosphors.",
@@ -158,8 +158,8 @@
     "    1.0 - step(0.5, abs(channelIndex - 1.0)),",
     "    1.0 - step(0.5, abs(channelIndex - 2.0))",
     "  );",
-    "  // The fixed supersampled output keeps the grille resolved without changing its",
-    "  // contrast as the browser viewport or pinch-zoom scale changes.",
+    "  // One RGB triad maps to one logical source pixel; the output is three",
+    "  // horizontal samples per logical pixel, so each phosphor stripe has its own texel.",
     "  float maskResolution = 1.0;",
     "  float gapEdge = uPhosphorGap * 0.5;",
     "  float distanceToStripeEdge = min(phosphorPhase, 1.0 - phosphorPhase);",
@@ -439,16 +439,16 @@
     // Viewport resizing and pinch zoom then scale this same detailed image.
     const maximumTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     const pixelBudgetScale = Math.sqrt(
-      MAX_OUTPUT_PIXELS / (sourceCanvas.width * sourceCanvas.height)
+      MAX_OUTPUT_PIXELS / (LOGICAL_WIDTH * LOGICAL_HEIGHT)
     );
     const scale = Math.min(
       OUTPUT_SCALE,
-      maximumTextureSize / sourceCanvas.width,
-      maximumTextureSize / sourceCanvas.height,
+      maximumTextureSize / LOGICAL_WIDTH,
+      maximumTextureSize / LOGICAL_HEIGHT,
       pixelBudgetScale
     );
-    const width = Math.max(1, Math.round(sourceCanvas.width * scale));
-    const height = Math.max(1, Math.round(sourceCanvas.height * scale));
+    const width = Math.max(1, Math.round(LOGICAL_WIDTH * scale));
+    const height = Math.max(1, Math.round(LOGICAL_HEIGHT * scale));
 
     if (width === outputWidth && height === outputHeight) return;
 
