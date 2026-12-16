@@ -270,6 +270,7 @@
   let hasSourceFrame = false;
   let pipelineEnabled = false;
   let scheduledFrame = 0;
+  let resizeTimer = 0;
   let resizeObserver = null;
 
   const sourceTexture = gl.createTexture();
@@ -371,23 +372,33 @@
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  const sceneProgram = createProgram(sceneShaderSource, [
-    "uSource", "uSourceTexel", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uCurvature",
-    "uScanlineStrength", "uPhosphorStrength", "uPhosphorGap",
-    "uBrightness", "uContrast", "uSaturation", "uVignetteStrength"
-  ]);
+  let sceneProgram;
+  let brightPassProgram;
+  let blurProgram;
+  let compositeProgram;
 
-  const brightPassProgram = createProgram(brightPassShaderSource, [
-    "uScene", "uSceneTexel", "uThreshold", "uKnee"
-  ]);
+  try {
+    sceneProgram = createProgram(sceneShaderSource, [
+      "uSource", "uSourceTexel", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uCurvature",
+      "uScanlineStrength", "uPhosphorStrength", "uPhosphorGap",
+      "uBrightness", "uContrast", "uSaturation", "uVignetteStrength"
+    ]);
 
-  const blurProgram = createProgram(blurShaderSource, [
-    "uImage", "uTexel", "uDirection", "uRadius"
-  ]);
+    brightPassProgram = createProgram(brightPassShaderSource, [
+      "uScene", "uSceneTexel", "uThreshold", "uKnee"
+    ]);
 
-  const compositeProgram = createProgram(compositeShaderSource, [
-    "uScene", "uBloom", "uBloomIntensity"
-  ]);
+    blurProgram = createProgram(blurShaderSource, [
+      "uImage", "uTexel", "uDirection", "uRadius"
+    ]);
+
+    compositeProgram = createProgram(compositeShaderSource, [
+      "uScene", "uBloom", "uBloomIntensity"
+    ]);
+  } catch (error) {
+    console.error("CRT shader initialization failed; the original editor canvas will remain visible.", error);
+    return;
+  }
 
   const quadBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
@@ -539,8 +550,11 @@
     console.error("CRT pipeline failed; restoring the original editor canvas.", error);
     if (scheduledFrame) cancelAnimationFrame(scheduledFrame);
     scheduledFrame = 0;
+    if (resizeTimer) window.clearTimeout(resizeTimer);
+    resizeTimer = 0;
     if (resizeObserver) resizeObserver.disconnect();
     window.removeEventListener("resize", handleResize);
+    window.visualViewport?.removeEventListener("resize", handleResize);
     sourceCanvas.removeEventListener("musicmaker:frame", scheduleRender);
     destroyRenderTarget(sceneTarget);
     destroyRenderTarget(brightTarget);
@@ -553,11 +567,16 @@
   }
 
   function handleResize() {
-    try {
-      resizeOutput();
-    } catch (error) {
-      disablePipeline(error);
-    }
+    // Avoid reallocating full-resolution GPU buffers during continuous pinch zoom.
+    if (resizeTimer) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      resizeTimer = 0;
+      try {
+        resizeOutput();
+      } catch (error) {
+        disablePipeline(error);
+      }
+    }, 120);
   }
 
   sourceCanvas.addEventListener("musicmaker:frame", scheduleRender);
@@ -565,6 +584,7 @@
   resizeObserver = new ResizeObserver(handleResize);
   resizeObserver.observe(stage);
   window.addEventListener("resize", handleResize, { passive: true });
+  window.visualViewport?.addEventListener("resize", handleResize, { passive: true });
 
   try {
     resizeOutput();
