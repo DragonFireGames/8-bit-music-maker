@@ -1,34 +1,45 @@
 :root {
-  /* The 960×720 drawing buffer represents a 480×360 logical image. */
   --crt-logical-width: 480;
   --crt-logical-height: 360;
-
-  /* One RGB triad per logical image pixel: three phosphor columns per pixel. */
   --crt-phosphor-triads: 480;
-
-  /* A subtle approximation of the two stabilizing wires on larger grille tubes. */
-  --crt-damper-wire-strength: 0.03;
+  --crt-glow-blur: 5px;
+  --crt-glow-opacity: 0.48;
 }
 
-/* These rules only activate after the optional WebGL pipeline initializes. */
 #stage.crt-enabled {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  background: #08090c;
+  overflow: visible;
+  background: transparent;
   box-shadow: 0 0 42px rgba(90, 135, 220, 0.14);
+}
+
+#stage.crt-enabled::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(110, 165, 255, 0.12) 0%,
+    rgba(90, 130, 220, 0.055) 34%,
+    transparent 72%
+  );
+  filter: blur(24px);
 }
 
 #stage.crt-enabled #main-canvas {
   filter: none;
 }
 
-#crt-display {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 2;
+#stage.crt-enabled #crt-glow {
+  opacity: var(--crt-glow-opacity);
+  filter: blur(var(--crt-glow-blur));
+  mix-blend-mode: screen;
+}
+
+#stage.crt-enabled #crt-display {
+  opacity: 1;
+  mix-blend-mode: screen;
 }
