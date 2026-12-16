@@ -233,7 +233,7 @@
     gl.disable(gl.STENCIL_TEST);
 
     const maximumTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    const pixelBudgetScale = Math.sqrt(MAX_OUTPUT_PIXELS / (LOGICAL_WIDTH * LOGICAL_HEIGHT * 3));
+    const pixelBudgetScale = Math.sqrt(MAX_OUTPUT_PIXELS / (LOGICAL_WIDTH * LOGICAL_HEIGHT * 9));
     const scale = Math.min(
       OUTPUT_SCALE,
       maximumTextureSize / (LOGICAL_WIDTH * 3),
