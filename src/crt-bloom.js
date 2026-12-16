@@ -123,7 +123,7 @@
       float lineDistance = abs(linePhase - 0.5) * 2.0;
       float beamProfile = exp(-lineDistance * lineDistance * 8.0);
       // Keep scanlines visible without throwing away two thirds of the emitted light.
-      float scanlineCoverage = mix(1.0, mix(0.58, 1.0, beamProfile), uScanlineStrength);
+      float scanlineCoverage = mix(1.0, mix(0.76, 1.0, beamProfile), uScanlineStrength);
 
       float damperDistance = min(abs(vUv.y - 1.0 / 3.0), abs(vUv.y - 2.0 / 3.0));
       float damperWire = 1.0 - uDamperWireStrength *
@@ -137,7 +137,7 @@
 
       float channelIntensity = dot(color, phosphorColor);
       // A gentle emission curve restores midtone brightness while retaining dark detail.
-      float emittedIntensity = pow(max(channelIntensity, 0.0), 0.78) * uEmissionGain;
+      float emittedIntensity = pow(max(channelIntensity, 0.0), 0.62) * uEmissionGain;
       float alpha = emittedIntensity * stripeCoverage * scanlineCoverage *
         damperWire * vignette * edgeFade;
 
@@ -263,12 +263,12 @@
     gl.uniform1f(sceneProgram.uniforms.uCurvature, 0.008);
     gl.uniform1f(sceneProgram.uniforms.uScanlineStrength, 1.0);
     gl.uniform1f(sceneProgram.uniforms.uPhosphorGap, 0.06);
-    gl.uniform1f(sceneProgram.uniforms.uBrightness, 1.06);
-    gl.uniform1f(sceneProgram.uniforms.uContrast, 1.06);
-    gl.uniform1f(sceneProgram.uniforms.uSaturation, 1.04);
-    gl.uniform1f(sceneProgram.uniforms.uPosterizeLevels, 8.0);
+    gl.uniform1f(sceneProgram.uniforms.uBrightness, 1.12);
+    gl.uniform1f(sceneProgram.uniforms.uContrast, 1.12);
+    gl.uniform1f(sceneProgram.uniforms.uSaturation, 1.22);
+    gl.uniform1f(sceneProgram.uniforms.uPosterizeLevels, 16.0);
     gl.uniform1f(sceneProgram.uniforms.uDamperWireStrength, 0.025);
-    gl.uniform1f(sceneProgram.uniforms.uEmissionGain, 1.24);
+    gl.uniform1f(sceneProgram.uniforms.uEmissionGain, 1.38);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.flush();
 
