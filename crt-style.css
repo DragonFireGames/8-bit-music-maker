@@ -1,77 +1,38 @@
-
 :root {
-  /* 1. Canvas internal resolution */
-  --res-w: 480;
-  --res-h: 360;
+  /* The 960×720 drawing buffer represents a 480×360 logical image. */
+  --crt-logical-width: 480;
+  --crt-logical-height: 360;
 
-  /* 2. Exact rendered dimensions of the 4:3 canvas area */
-  --screen-w: min(100vw, calc(100vh * 4 / 3));
-  --screen-h: min(100vh, calc(100vw * 3 / 4));
+  /*
+   * Representative 20-inch consumer Trinitron:
+   * about 404 mm active width / 0.8 mm stripe pitch ≈ 505 RGB triads.
+   * Increase this for a finer professional monitor; reduce it for a coarser TV.
+   */
+  --crt-phosphor-triads: 505;
 
-  /* 3. Exact size of 1 canvas pixel */
-  --px-w: calc(var(--screen-w) / var(--res-w));
-  --px-h: calc(var(--screen-h) / var(--res-h));
-
-  /* 4. Top-left offset of the centered 4:3 image */
-  --offset-x: calc((100vw - var(--screen-w)) / 2);
-  --offset-y: calc((100vh - var(--screen-h)) / 2);
+  /* A subtle approximation of the two stabilizing wires on larger grille tubes. */
+  --crt-damper-wire-strength: 0.03;
 }
 
-/* Full-viewport radial vignette */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  background: radial-gradient(
-    circle,
-    transparent 50%,
-    rgba(0, 0, 0, 0.75) 100%
-  );
-}
-
-#stage {
+/* These rules only activate after the optional WebGL pipeline initializes. */
+#stage.crt-enabled {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  background: #08090c;
+  box-shadow: 0 0 42px rgba(90, 135, 220, 0.14);
 }
 
-/* Ambient CRT screen glow behind #stage */
-#stage::before {
-  content: "";
-  position: absolute;
-  inset: -8%;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse,
-    rgba(110, 165, 255, 0.16) 0%,
-    rgba(90, 130, 220, 0.08) 20%,
-    transparent 72%
-  );
-  filter: blur(24px);
+#stage.crt-enabled #main-canvas {
+  filter: none;
 }
 
-/* Clean vector-crisp scanlines and RGB grille bounded to #stage */
-#stage::after {
-  content: "";
+#crt-output {
   position: absolute;
   inset: 0;
-  z-index: 10;
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-
-  background:
-    /* Horizontal scanlines */
-    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%),
-    /* Soft RGB phosphor grille */
-    linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-
-  background-size:
-    100% var(--px-w),
-    calc(var(--px-h) * 2) 100%;
-}
-
-#main-canvas {
-  filter: contrast(1.15) brightness(1.1) saturate(1.2) blur(0.4px);
+  z-index: 2;
 }
