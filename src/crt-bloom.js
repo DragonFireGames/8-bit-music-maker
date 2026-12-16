@@ -19,6 +19,7 @@
     ? Math.max(0, Math.min(1, damperWireSetting))
     : 0.03;
   const originalSourceOpacity = sourceCanvas.style.opacity;
+  const originalStagePosition = stage.style.position;
   const BLOOM_SCALE = 4;
   const MAX_OUTPUT_PIXELS = 8_000_000;
   const BLOOM_THRESHOLD = 0.68;
@@ -583,6 +584,7 @@
     destroyRenderTarget(blurTarget);
     gl.deleteTexture(sourceTexture);
     sourceCanvas.style.opacity = originalSourceOpacity;
+    stage.style.position = originalStagePosition;
     stage.classList.remove("crt-enabled");
     outputCanvas.remove();
     pipelineEnabled = false;
