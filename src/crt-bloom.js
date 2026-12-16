@@ -39,7 +39,7 @@
     antialias: false,
     depth: false,
     stencil: false,
-    premultipliedAlpha: false,
+    premultipliedAlpha: true,
     preserveDrawingBuffer: true,
     powerPreference: "high-performance"
   });
@@ -141,8 +141,10 @@
       float alpha = emittedIntensity * stripeCoverage * scanlineCoverage *
         damperWire * vignette * edgeFade;
 
-      // Straight-alpha RGB phosphor: hue is the channel; alpha is its intensity.
-      gl_FragColor = vec4(phosphorColor, clamp(alpha, 0.0, 1.0));
+      // Premultiplied phosphor emission prevents transparent RGB stripes from
+      // bleeding their colors into neighboring active stripes during CSS downsampling.
+      float emissionAlpha = clamp(alpha, 0.0, 1.0);
+      gl_FragColor = vec4(phosphorColor * emissionAlpha, emissionAlpha);
     }
   `;
 
