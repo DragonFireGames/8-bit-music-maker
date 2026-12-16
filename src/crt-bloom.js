@@ -102,16 +102,17 @@
 
       float channelValue = uChannel < 0.5 ? color.r : (uChannel < 1.5 ? color.g : color.b);
       float emittedIntensity = pow(max(channelValue, 0.0), 0.62) * uEmissionGain;
-      float alpha = emittedIntensity * selectedStripe * stripeCoverage * scanlineCoverage *
+      float phosphorCoverage = selectedStripe * stripeCoverage * scanlineCoverage *
         damperWire * vignette * edgeFade;
+      float alpha = phosphorCoverage * step(0.0001, emittedIntensity);
 
       vec3 phosphorColor = uChannel < 0.5
         ? vec3(1.0, 0.0, 0.0)
         : (uChannel < 1.5 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0));
 
-      // Premultiplied single-channel emission. The browser adds the three
-      // independently rasterized layers with mix-blend-mode: plus-lighter.
-      gl_FragColor = vec4(phosphorColor * alpha, alpha);
+      // Keep intensity in RGB and coverage in alpha. The browser's opacity
+      // filter compensates the one-third triad fill factor after rasterization.
+      gl_FragColor = vec4(phosphorColor * emittedIntensity * phosphorCoverage, alpha);
     }
   `;
 
