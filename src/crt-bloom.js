@@ -441,6 +441,7 @@
         gl.TEXTURE_2D,
         0,
         gl.RGBA,
+        gl.RGBA,
         gl.UNSIGNED_BYTE,
         canvas
       );
@@ -451,7 +452,6 @@
         0,
         0,
         0,
-        gl.RGBA,
         gl.RGBA,
         gl.UNSIGNED_BYTE,
         canvas
