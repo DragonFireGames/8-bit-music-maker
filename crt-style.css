@@ -21,9 +21,9 @@
   /*
    * Each channel occupies one third of a triad. The browser first rasterizes
    * each layer to the display pixel grid; compensate for that one-third
-   * spatial fill factor after rasterization, then add the RGB contributions.
+   * spatial fill factor in alpha after rasterization, then add the RGB contributions.
    * This keeps the native stripe detail intact for zooming.
    */
-  filter: brightness(3);
+  filter: opacity(3);
   mix-blend-mode: plus-lighter;
 }
