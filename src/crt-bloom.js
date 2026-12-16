@@ -12,6 +12,8 @@
     sourceCanvas.width / 2;
   const LOGICAL_HEIGHT = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-logical-height")) ||
     sourceCanvas.height / 2;
+  const PHOSPHOR_TRIADS = Number.parseFloat(CRT_STYLES.getPropertyValue("--crt-phosphor-triads")) ||
+    1290;
   const originalSourceOpacity = sourceCanvas.style.opacity;
   const BLOOM_SCALE = 4;
   const MAX_OUTPUT_PIXELS = 8_000_000;
@@ -21,7 +23,7 @@
   const CURVATURE = 0.008;
   const SCANLINE_STRENGTH = 0.36;
   const PHOSPHOR_STRENGTH = 0.96;
-  const PHOSPHOR_GAP = 0.12;
+  const PHOSPHOR_GAP = 0.06;
   const SCREEN_BRIGHTNESS = 1.06;
   const SCREEN_CONTRAST = 1.06;
   const SCREEN_SATURATION = 1.04;
@@ -74,6 +76,7 @@
     "uniform sampler2D uSource;",
     "uniform vec2 uOutputSize;",
     "uniform vec2 uLogicalSize;",
+    "uniform float uPhosphorTriads;",
     "uniform float uCurvature;",
     "uniform float uScanlineStrength;",
     "uniform float uPhosphorStrength;",
@@ -96,22 +99,27 @@
     "}",
     "void main() {",
     "  vec2 centered = vUv * 2.0 - 1.0;",
-    "  float radiusSquared = dot(centered, centered);",
-    "  vec2 curvedPosition = centered * (1.0 + uCurvature * radiusSquared);",
+    "  // Trinitron-style aperture-grille geometry: cylindrical, not spherical.",
+    "  // The tube face curves horizontally but is flat vertically.",
+    "  float curvedX = centered.x * (1.0 + uCurvature * centered.x * centered.x);",
+    "  vec2 curvedPosition = vec2(curvedX, centered.y);",
     "  vec2 sourceUv = curvedPosition * 0.5 + 0.5;",
     "  vec2 safeSourceUv = clamp(sourceUv, 0.0, 1.0);",
     "  vec3 color = srgbToLinear(texture2D(uSource, safeSourceUv).rgb);",
     "",
-    "  // A CRT raster beam forms a soft horizontal spot, not a hard black line.",
-    "  float linePosition = fract(sourceUv.y * uLogicalSize.y);",
+    "  // The raster is scanned in horizontal lines across the physical screen.",
+    "  // Its count follows the 480×360 logical image, not the 960×720 backing store.",
+    "  float linePosition = fract(vUv.y * uLogicalSize.y);",
     "  float lineDistance = abs(linePosition - 0.5) * 2.0;",
     "  float beamProfile = exp(-lineDistance * lineDistance * 3.2);",
-    "  float beam = mix(1.0, 0.36 + 0.64 * beamProfile, uScanlineStrength);",
+    "  float scanlineResolution = smoothstep(0.65, 1.15, uOutputSize.y / uLogicalSize.y);",
+    "  float beamStrength = uScanlineStrength * scanlineResolution;",
+    "  float beam = mix(1.0, 0.36 + 0.64 * beamProfile, beamStrength);",
     "  color *= beam;",
     "",
-    "  // One RGB aperture-grille triad per logical source pixel.",
-    "  // The pattern is evaluated in output-screen coordinates, not source texels.",
-    "  float phosphorPosition = sourceUv.x * uLogicalSize.x * 3.0;",
+    "  // Vertical RGB phosphor stripes are fixed to the tube face, not the source pixels.",
+    "  // Their pitch is independent of input resolution and is measured in output pixels.",
+    "  float phosphorPosition = vUv.x * uPhosphorTriads * 3.0;",
     "  float phosphorIndex = floor(phosphorPosition);",
     "  float phosphorPhase = fract(phosphorPosition);",
     "  float channelIndex = mod(phosphorIndex, 3.0);",
@@ -120,11 +128,11 @@
     "    1.0 - step(0.5, abs(channelIndex - 1.0)),",
     "    1.0 - step(0.5, abs(channelIndex - 2.0))",
     "  );",
-    "  float subpixelPitch = uOutputSize.x / (uLogicalSize.x * 3.0);",
+    "  float subpixelPitch = uOutputSize.x / (uPhosphorTriads * 3.0);",
     "  float maskResolution = smoothstep(0.55, 1.15, subpixelPitch);",
     "  float gapEdge = uPhosphorGap * 0.5;",
     "  float distanceToStripeEdge = min(phosphorPhase, 1.0 - phosphorPhase);",
-    "  float stripeCoverage = smoothstep(gapEdge, gapEdge + 0.055, distanceToStripeEdge);",
+    "  float stripeCoverage = smoothstep(gapEdge, gapEdge + 0.045, distanceToStripeEdge);",
     "  float maskStrength = uPhosphorStrength * maskResolution;",
     "  color *= mix(vec3(1.0), phosphorChannel, maskStrength);",
     "  color *= mix(1.0, stripeCoverage, maskStrength);",
@@ -358,7 +366,7 @@
   }
 
   const sceneProgram = createProgram(sceneShaderSource, [
-    "uSource", "uOutputSize", "uLogicalSize", "uCurvature",
+    "uSource", "uOutputSize", "uLogicalSize", "uPhosphorTriads", "uCurvature",
     "uScanlineStrength", "uPhosphorStrength", "uPhosphorGap",
     "uBrightness", "uContrast", "uSaturation", "uVignetteStrength"
   ]);
@@ -446,6 +454,7 @@
     bindTexture(sceneProgram, "uSource", sourceTexture, 0);
     gl.uniform2f(sceneProgram.uniforms.uOutputSize, outputWidth, outputHeight);
     gl.uniform2f(sceneProgram.uniforms.uLogicalSize, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    gl.uniform1f(sceneProgram.uniforms.uPhosphorTriads, PHOSPHOR_TRIADS);
     gl.uniform1f(sceneProgram.uniforms.uCurvature, CURVATURE);
     gl.uniform1f(sceneProgram.uniforms.uScanlineStrength, SCANLINE_STRENGTH);
     gl.uniform1f(sceneProgram.uniforms.uPhosphorStrength, PHOSPHOR_STRENGTH);
