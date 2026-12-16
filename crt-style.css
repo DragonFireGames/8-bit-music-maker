@@ -9,6 +9,9 @@
    * Change this to emulate a coarser or finer tube.
    */
   --crt-phosphor-triads: 1290;
+
+  /* A subtle approximation of the two stabilizing wires on larger grille tubes. */
+  --crt-damper-wire-strength: 0.03;
 }
 
 /* These rules only activate after the optional WebGL pipeline initializes. */
