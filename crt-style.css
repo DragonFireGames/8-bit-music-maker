@@ -3,12 +3,8 @@
   --crt-logical-width: 480;
   --crt-logical-height: 360;
 
-  /*
-   * Representative 20-inch consumer Trinitron:
-   * about 404 mm active width / 0.8 mm stripe pitch ≈ 505 RGB triads.
-   * Increase this for a finer professional monitor; reduce it for a coarser TV.
-   */
-  --crt-phosphor-triads: 505;
+  /* One RGB triad per logical image pixel: three phosphor columns per pixel. */
+  --crt-phosphor-triads: 480;
 
   /* A subtle approximation of the two stabilizing wires on larger grille tubes. */
   --crt-damper-wire-strength: 0.03;
