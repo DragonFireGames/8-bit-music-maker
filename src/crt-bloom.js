@@ -416,13 +416,10 @@
 
   let previousWidth = 0;
   let previousHeight = 0;
-  let lastFrame = 0;
+  let bloomFrame = 0;
 
-  function renderBloom(timestamp) {
-    requestAnimationFrame(renderBloom);
-
-    if (timestamp - lastFrame < 1000 / 30) return;
-    lastFrame = timestamp;
+  function renderBloom() {
+    bloomFrame = 0;
 
     const width = canvas.width;
     const height = canvas.height;
@@ -456,6 +453,7 @@
         0,
         0,
         gl.RGBA,
+        gl.RGBA,
         gl.UNSIGNED_BYTE,
         canvas
       );
@@ -463,9 +461,13 @@
 
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  requestAnimationFrame(renderBloom);
+  function scheduleBloomRender() {
+    if (bloomFrame) return;
+    bloomFrame = requestAnimationFrame(renderBloom);
+  }
+
+  canvas.addEventListener("musicmaker:frame",scheduleBloomRender);
 })();
